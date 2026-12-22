@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily finance sync (catches up after sleep/shutdown)
+
+[Timer]
+OnCalendar=*-*-* 06:30
+OnStartupSec=3min
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

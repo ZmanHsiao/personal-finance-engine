@@ -1,0 +1,11 @@
+[Unit]
+Description=Finance engine: sync banks, categorize, back up
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@PROJECT@
+ExecStart=@UV@ run --frozen fin sync --backup
+UMask=0077
+Nice=10

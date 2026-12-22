@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Money dashboard</title>
+<style>
+/*__BASE_CSS__*/
+nav a.page{margin-left:auto;color:var(--s1);font-weight:600;border:1px solid var(--s1)}
+nav a.page:hover,nav a.page:focus{background:var(--s1);color:#fff}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<header><div><h1>Money dashboard</h1><div class="sub" id="asof"></div></div><div class="sub" id="health"></div></header>
+<nav aria-label="Sections"><a href="#overview">Overview</a><a href="#spending">Spending</a>
+  <a href="#rental" class="home-only" id="navrental">Rental</a><a href="#investments">Investments</a><a href="#taxes">Taxes</a><a href="#accounts">Accounts</a>
+  <a class="page" href="month.html">This month →</a><a class="page rental-only" style="margin-left:0" href="rental.html">Rental business →</a></nav>
+
+<div class="part" id="overview">Overview</div><div class="sub">Where you stand and where you're heading.</div>
+<div class="grid">
+  <section class="card span-12"><div class="hero">
+    <div><div class="sub">Net worth</div><div class="big" id="nw"></div><div class="sub" id="nwsub"></div></div>
+    <div class="tiles" id="nwparts"></div></div>
+    <div class="bs" id="bs"></div>
+    <p class="foot" id="nwfoot"></p></section>
+
+  <section class="card span-5"><h2>Goals</h2><p class="note">Progress toward the targets that matter most.</p><div id="goals"></div></section>
+
+  <section class="card span-7"><h2>Net worth over time</h2><p class="note" id="nwtnote"></p><div id="nwt"></div>
+    <h3>Cash and money invested</h3>
+    <p class="note">Checking + savings minus card balances (rebuilt from your transactions), and the running total you've moved from the bank into investments.</p>
+    <div class="legend" id="chleg"></div><div id="cht"></div>
+    <h3>Week by week</h3><p class="note">Personal money, Monday to Sunday. Saved every sync; full history in data/context/csv/weekly.csv.</p><div class="scroll" id="weeks"></div></section>
+
+  <section class="card span-12"><h2>Tracking against the S&P 500</h2><p class="note">Your two big investments next to the same money in the S&P 500 (dividends reinvested), dollar for dollar and date for date.</p>
+    <div class="flow"><div><h3>Home & rental</h3><p class="note" id="pbnote"></p><div class="tiles" id="pbtiles" style="margin-bottom:12px"></div><div class="legend" id="pbleg"></div><div id="pbchart"></div></div>
+      <div><h3>Brokerage & IRAs</h3><p class="note" id="ibnote"></p><div class="tiles" id="ibtiles" style="margin-bottom:12px"></div><div class="legend" id="ibleg"></div><div id="ibchart"></div></div></div>
+    <p class="foot" id="pbfoot"></p></section>
+
+  <section class="card span-12"><h2>Where you're headed</h2>
+    <p class="note">What-if projection of your cash + vested investments (not home equity), in today's dollars: returns are after inflation. Move the sliders to see what saving more or spending less does. Not a forecast, not advice.</p>
+    <div class="proj"><div class="ctl" id="pctl"></div><div><div class="tiles" id="ptiles" style="margin-bottom:12px"></div><div class="legend" id="pleg"></div><div id="pchart"></div></div></div></section>
+</div>
+
+<div class="part" id="spending">Spending</div><div class="sub">Personal only. The rental property has its own section.</div>
+<div class="grid">
+  <section class="card span-8"><h2>Income vs spending</h2>
+    <p class="note">Your take-home pay and other personal income vs personal spending. Transfers, card payments and money you invest aren't spending.<span id="cfshare"></span> The faded month is in progress.</p>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Income</span><span><i style="background:var(--s2)"></i>Spending</span></div>
+    <div id="cf"></div></section>
+
+  <section class="card span-4"><h2>Savings rate</h2><p class="note">Share of personal income not spent, per full month.</p><div id="sr"></div>
+    <h3>Income sources</h3><p class="note">Last 12 months, personal.</p><div id="inc"></div></section>
+
+  <section class="card span-12"><h2>Spending by category</h2>
+    <p class="note">Month by month, then this year so far vs the same dates last year. Shading is per row: darker = a bigger month for that category. Negative = refunds or paybacks exceeded spending.</p>
+    <div class="scroll" id="mbm"></div></section>
+
+  <section class="card span-12"><h2>Card check</h2><p class="note" id="cardnote"></p><div class="scroll" id="cards"></div></section>
+</div>
+
+<div class="part home-only" id="rental">Rental</div><div class="sub home-only" id="rentalsub">What the rental business means for your money. The full business review is on its own page.</div>
+<div class="grid home-only">
+  <section class="card span-7 rental-only"><h2>The rental and your money</h2><p class="note" id="rnote"></p>
+    <div class="tiles" id="rtiles" style="margin-bottom:12px"></div><div id="rchart"></div>
+    <p class="foot"><a href="rental.html" style="color:var(--s1);font-weight:600;text-decoration:none">Open the rental business review →</a> P&amp;L, seasonality, costs, taxes and things to check.</p></section>
+
+  <section class="card span-5"><h2>Home value & equity</h2><p class="note" id="hnote"></p>
+    <div class="tiles" id="htiles" style="margin-bottom:12px"></div><div class="legend" id="hleg"></div><div id="hchart"></div></section>
+</div>
+
+<div class="part" id="investments">Investments</div><div class="sub">Vested investments only; unvested RSUs are listed separately.</div>
+<div class="grid">
+  <section class="card span-12"><h2>Your funds vs the S&P 500</h2><p class="note" id="benchnote"></p>
+    <div class="tiles" id="benchtiles" style="margin-bottom:12px"></div><div class="scroll" id="bench"></div><p class="foot" id="benchfoot"></p></section>
+
+  <section class="card span-7"><h2>Mix vs target</h2><p class="note" id="allocnote"></p><div id="alloc"></div><p class="foot" id="allocfoot"></p></section>
+
+  <section class="card span-5"><h2>Your money vs market growth</h2><p class="note">How much of your portfolio is money you put in, and how much is growth.</p><div id="growth"></div></section>
+
+  <section class="card span-12"><h2>Holdings</h2><p class="note">Accounts that report positions. Gain is unrealized.</p><div id="hold"></div></section>
+</div>
+
+<div class="part" id="taxes">Taxes</div><div class="sub" id="taxsub"></div>
+<div class="grid">
+  <section class="card span-6"><h2>Tax-advantaged room left</h2><p class="note">Contributions so far this year vs the IRS limits.</p><div id="room"></div></section>
+  <section class="card span-6"><h2>Losses you could harvest</h2><p class="note">Positions below cost in taxable accounts. Selling realizes the loss to offset gains or up to $3,000 of income.</p>
+    <div id="tlh"></div><h3>Tax refunds</h3><div id="refunds"></div></section>
+</div>
+
+<div class="part" id="accounts">Accounts</div><div class="sub">Latest balances. Cards and loans are negative.</div>
+<div class="grid"><section class="card span-12"><div id="acct"></div></section></div>
+</div><div id="tip" role="status"></div></div>
+<script>
+const D = __DATA__;
+//__BASE_JS__
+
+// ===================== header & overview =====================
+const S = D.snapshot, NW = D.nw;
+$('asof').textContent = 'As of ' + new Date(D.generated + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+const live = (S.sync_health || []).filter(c => c.status !== 'disabled'); const bad = live.filter(c => c.status !== 'active');
+$('health').textContent = bad.length ? '⚠ ' + bad.map(c => c.institution_name + ': ' + c.status).join(' · ') : '✓ ' + live.length + ' bank connections syncing';
+$('nw').textContent = money(NW.net_worth);
+$('nwsub').textContent = S.net_worth_change_30d != null ? (S.net_worth_change_30d >= 0 ? '+' : '') + money(S.net_worth_change_30d) + ' in the last 30 days' : 'Cash + investments + home equity';
+(function () { const host = $('nwparts');
+  const parts = [['Reachable now', NW.reachable, 'Cash after cards + investments you can sell'],
+                 ['Retirement & HSA', NW.retirement, 'Penalty-free from age 59½'],
+                 ['Home equity (est.)', NW.home_equity, 'Only by selling or borrowing']];
+  parts.forEach(([l, v, d], i) => { if (i) host.append(el('div', {class: 'tile op'}, '+')); tiles(host, [[l, money(v), d]]); });
+  // balance sheet: own vs owe on one scale; the dashed gap is net worth
+  const unv = NW.unvested.value, max = NW.own + unv, bs = $('bs');
+  const ASSET = {cash: '--s1', taxable: '--s2', retirement: '--s3', home: '--s4'};
+  const DEBT = {mortgage: .55, loans: .75, cards: .95};
+  const seg = (v, cls, title, rows) => { const s = el('div', {class: 'seg' + (cls ? ' ' + cls : '')}); s.style.width = (v / max * 100) + '%';
+    hover(s, title, rows); return s; };
+  const accts = g => g.accounts.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([n, v]) => [n, money(Math.abs(v))]);
+  const row = (label, total, segs, items) => { const lab = el('div', {class: 'lab'}, label); lab.append(el('b', {}, money(total, true)));
+    const bar = el('div', {class: 'bar'}); segs.forEach(x => bar.append(x)); const box = el('div'); const lg = el('div', {class: 'legend'});
+    for (const [n, c, v, style] of items) { const s = el('span'); const i = el('i'); Object.assign(i.style, style || {background: css(c)});
+      s.append(i, document.createTextNode(n)); s.append(el('b', {}, money(v, true))); lg.append(s); }
+    box.append(bar, lg); bs.append(lab, box); };
+  const own = NW.assets.map(g => { const s = seg(g.value, '', g.label + ' · ' + money(g.value, true), accts(g)); s.style.background = css(ASSET[g.key]); return s; });
+  const ownItems = NW.assets.map(g => [g.label, ASSET[g.key], g.value]);
+  if (unv) { own.push(seg(unv, 'ghost', 'Unvested RSUs · not counted', [...accts(NW.unvested), ['Counts once it vests', '']]));
+    ownItems.push(['Unvested RSUs (not counted)', null, unv, {border: '1.5px dashed ' + css('--axis'), background: 'none'}]); }
+  row('You own', NW.own, own, ownItems);
+  const owe = NW.debts.map(g => { const s = seg(g.value, '', g.label + ' · ' + money(g.value, true), accts(g));
+    s.style.background = css('--text-secondary'); s.style.opacity = DEBT[g.key]; return s; });
+  const oweItems = NW.debts.map(g => [g.label, null, g.value, {background: css('--text-secondary'), opacity: DEBT[g.key]}]);
+  if (NW.net_worth > 0) { owe.push(seg(NW.net_worth, 'nwseg', 'Net worth · ' + money(NW.net_worth, true), [['What you own minus what you owe', '']]));
+    oweItems.push(['Net worth (the difference)', null, NW.net_worth, {border: '1.5px dashed ' + css('--text-secondary'), background: 'none'}]); }
+  row('You owe', NW.owe, owe, oweItems);
+  $('nwfoot').textContent = (NW.home ? 'Home value and mortgage are estimates (see Rental). ' : '') + 'Auto loan balance is not tracked yet. Hover a segment to see its accounts.';
+})();
+
+// goals
+(function () {
+  if (!D.goals.length) { $('goals').append(el('div', {class: 'empty'}, 'No goals yet.')); return; }
+  for (const g of D.goals) { const box = el('div', {class: 'goal'}); const row = el('div', {class: 'row'});
+    const p = g.target ? g.current / g.target : 0;
+    row.append(el('b', {}, g.name), el('span', {class: 'st ' + (p >= 1 ? 'ok' : '')}, money(g.current, true) + ' of ' + money(g.target, true) + ' · ' + pct(p)));
+    box.append(row, progress(g.current, g.target, {cls: p >= 1 ? 'done' : ''}), el('div', {class: 'd'}, g.detail +
+      (p < 1 ? ' ' + money(g.target - g.current, true) + ' to go.' : ' Reached.'))); $('goals').append(box); }
+})();
+
+// net worth history + cash/invested history
+(function () {
+  const nw = D.net_worth;
+  if (nw.length >= 7) { $('nwtnote').textContent = 'Everything counted above, from daily snapshots.';
+    lineChart($('nwt'), [{name: 'Net worth', color: '--s1', points: nw.map(d => [d.date, d.net_worth])}], 'Net worth over time', {floor0: false}); }
+  else { $('nwtnote').textContent = 'Banks only report today’s investment balances, so this line starts ' + (nw[0] ? dayLabel(nw[0].date) : 'at your first sync') + ' and fills in daily.';
+    $('nwt').append(el('div', {class: 'empty'}, nw.length + ' day' + (nw.length === 1 ? '' : 's') + ' of history so far: the trend appears after a week.')); }
+  const series = [{name: 'Cash minus cards', color: '--s1', points: D.cash_history.map(d => [d.date, d.net_cash])},
+                  {name: 'Moved into investments (total)', color: '--s2', points: D.invested_history.map(d => [d.date, d.total])}];
+  if (!series[0].points.length) { $('cht').append(el('div', {class: 'empty'}, 'No history yet.')); return; }
+  legend($('chleg'), series.map(sr => [sr.name, sr.color])); lineChart($('cht'), series, 'Cash and cumulative investments over time');
+})();
+
+if (D.partner_share) $('cfshare').textContent = ' Rent counts at your ' + pct(1 - D.partner_share) + ' share; settle-ups with your partner are left out.';
+
+// week by week
+(function () {
+  const W = (D.weeks || []).slice().reverse(); if (!W.length) { $('weeks').append(el('div', {class: 'empty'}, 'Fills in after the next sync.')); return; }
+  const wk = d => 'Week of ' + dayLabel(d);
+  $('weeks').append(table([
+    {label: 'Week', get: r => wk(r.week_start)},
+    {label: 'Net worth', num: 1, get: r => r.net_worth == null ? '—' : money(r.net_worth, true)},
+    {label: 'Cash after cards', num: 1, get: r => r.net_cash == null ? '—' : money(r.net_cash, true)},
+    {label: 'Earned', num: 1, get: r => r.income ? money(r.income, true) : '—'},
+    {label: 'Spent', num: 1, get: r => money(r.spend || 0, true)},
+    {label: 'Invested', num: 1, get: r => r.invested ? money(r.invested, true) : '—'}], W));
+})();
+
+// projection
+(function () {
+  const P = D.projection; if (!P.start) { $('pchart').append(el('div', {class: 'empty'}, 'Needs balances first.')); return; }
+  const rates = [[0.04, 'Cautious 4%', '--s2'], [0.06, 'Middle 6%', '--s1'], [0.08, 'Strong 8%', '--s3']];
+  const st = {save: Math.round((D.saver.target || P.monthly_saving) / 100) * 100, cut: 0, spend: Math.round(P.annual_spend / 1000) * 1000 || 60000, years: 25};
+  const ctl = $('pctl');
+  const slider = (key, label, min, max, step, fmt, hint) => { const l = el('label'); const v = el('b');
+    const r = el('input', {type: 'range', min, max, step, value: st[key], 'aria-label': label});
+    const show = () => v.textContent = fmt(st[key]); show(); r.addEventListener('input', () => { st[key] = +r.value; show(); draw(); });
+    l.append(document.createTextNode(label), v, r); if (hint) l.append(el('div', {class: 'hint'}, hint)); ctl.append(l); };
+  slider('save', 'Saving per month', 0, 25000, 100, v => money(v), 'Starts at your plan (' + money(D.saver.target) + '); you averaged ' + money(P.monthly_saving) + '/mo over 12 months. 401(k) and RSUs come on top.');
+  slider('cut', 'Extra from spending cuts', 0, 3000, 50, v => '+' + money(v) + '/mo', 'Also lowers the goal: you need less each year.');
+  slider('spend', 'Yearly spending to cover', 30000, 200000, 1000, v => money(v), 'Goal = 25× this. Your personal spending was ' + money(P.annual_spend) + ' last year.');
+  slider('years', 'Years to show', 5, 40, 1, v => v + ' years');
+  legend($('pleg'), [...rates.map(([, n, c]) => [n, c]), ['Goal', '--text-secondary', true]]);
+  const yr0 = new Date().getFullYear(), m0 = new Date().getMonth();
+  const series = (r, c, Y) => { const out = [P.start]; let v = P.start; const g = Math.pow(1 + r, 1 / 12); for (let m = 1; m <= Y * 12; m++) { v = v * g + c; if (m % 12 === 0) out.push(v); } return out; };
+  const monthsTo = (r, c, goal) => { let v = P.start; const g = Math.pow(1 + r, 1 / 12); for (let m = 0; m <= 1200; m++) { if (v >= goal) return m; v = v * g + c; } return null; };
+  const when = m => m == null ? 'not within 100 yrs' : m === 0 ? 'already there' : String(yr0 + Math.floor((m0 + m) / 12));
+  function draw() {
+    const c = st.save + st.cut, goal = (st.spend - st.cut * 12) * 25, Y = st.years, S3 = rates.map(([r]) => series(r, c, Y));
+    const host = $('ptiles'); host.replaceChildren();
+    const mid = monthsTo(0.06, c, goal), base = monthsTo(0.06, st.save, st.spend * 25);
+    const items = [['Goal', money(goal, true), money(st.spend - st.cut * 12, true) + '/yr × 25'],
+      ['Reach it at 6%', when(mid), mid ? (mid / 12).toFixed(1) + ' years · 4%: ' + when(monthsTo(0.04, c, goal)) + ' · 8%: ' + when(monthsTo(0.08, c, goal)) : ''],
+      ['In 10 years at 6%', money(series(0.06, c, 10)[10], true), 'from ' + money(P.start, true) + ' today']];
+    if (st.cut > 0 && mid != null && base != null) items.push(['Cuts get you there', (base - mid) + ' months sooner', '+' + money(st.cut) + '/mo']);
+    tiles(host, items);
+    const W = 720, H = 260, L = 52, R = 92, T = 12, B = 24;
+    const [lo, hi] = range([goal, ...S3.map(a => a[a.length - 1])]);
+    const x = i => L + (W - L - R) * i / Y, y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Projected investable money by year'});
+    axisY(s, lo, hi, L, R, W, y);
+    const every = Y > 20 ? 10 : 5; for (let i = 0; i <= Y; i += every) { const t = svgEl('text', {x: x(i), y: H - 6, 'text-anchor': i ? 'middle' : 'start'}); t.textContent = yr0 + i; s.append(t); }
+    s.append(svgEl('line', {x1: L, x2: W - R, y1: y(goal), y2: y(goal), stroke: css('--text-secondary'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5}));
+    const gt = svgEl('text', {x: L + 6, y: y(goal) - 6}); gt.textContent = 'Goal ' + money(goal, true); s.append(gt);
+    const ends = [];
+    rates.forEach(([, n, col], k) => { const a = S3[k];
+      s.append(svgEl('path', {d: a.map((v, i) => (i ? 'L' : 'M') + x(i) + ',' + y(v)).join(' '), fill: 'none', stroke: css(col), 'stroke-width': 2, 'stroke-linejoin': 'round'}));
+      ends.push([y(a[Y]), n.split(' ')[1] + ' ' + money(a[Y], true)]); });
+    ends.sort((p, q) => p[0] - q[0]); for (let i = 1; i < ends.length; i++) ends[i][0] = Math.max(ends[i][0], ends[i - 1][0] + 14);
+    for (const [yy, txt] of ends) { const t = svgEl('text', {x: W - R + 6, y: yy + 4}); t.textContent = txt; t.style.fill = css('--text-primary'); s.append(t); }
+    const cross = svgEl('line', {y1: T, y2: H - B, stroke: css('--axis'), opacity: 0}); s.append(cross);
+    const ov = svgEl('rect', {x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent', tabindex: 0});
+    ov.addEventListener('pointermove', e => { const r = s.getBoundingClientRect(); const i = Math.max(0, Math.min(Y, Math.round(((e.clientX - r.left) / r.width * W - L) / (W - L - R) * Y)));
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+      showTip(e, String(yr0 + i), [...rates.map(([, n, col], k) => [n, money(S3[k][i], true), css(col)]), ['Goal', money(goal, true)]]); });
+    ov.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); hideTip(); });
+    s.append(ov); $('pchart').replaceChildren(s);
+  }
+  draw();
+})();
+
+
+// ===================== S&P 500 benchmarks =====================
+const sgn = v => (v >= 0 ? '+' : '−') + '$' + Math.round(Math.abs(v)).toLocaleString();
+const pp = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 1000) / 10) + ' pts';
+(function () {
+  const B = D.bench; if (!B) { $('bench').append(el('div', {class: 'empty'}, 'S&P 500 data not downloaded yet: it arrives with the next sync.')); return; }
+  $('benchnote').textContent = 'Each fund’s price change vs the S&P 500 over the same dates, starting from the earliest price your own trades or dividend reinvestments recorded (up to about a year). Price only on both sides, so dividends don’t tilt it.';
+  const others = B.rows.filter(r => r.ret != null).sort((a, b) => a.ahead - b.ahead);
+  const worst = others[0], best = others[others.length - 1];
+  tiles($('benchtiles'), [['Already the S&P 500', pct(B.sp500_share), money(B.sp500_value, true) + ' in S&P 500 index funds'],
+    ['Everything else', money(B.compared_value, true), 'other funds and stocks'],
+    ['vs the S&P 500', sgn(B.ahead), B.ahead >= 0 ? 'ahead over the same dates' : 'behind over the same dates'],
+    ['Biggest drag', worst ? worst.ticker : '—', worst ? sgn(worst.ahead) : '']]);
+  $('bench').append(table([{label: 'Fund', get: r => r.ticker}, {label: 'Value', num: 1, get: r => whole(r.value)},
+    {label: 'Since', num: 1, get: r => { if (!r.since) return ''; const l = monthLabel(r.since.slice(0, 7)); return l.includes("'") ? l : l + " '" + r.since.slice(2, 4); }},
+    {label: 'Fund', num: 1, get: r => r.ret == null ? '' : pct(r.ret)}, {label: 'S&P 500', num: 1, get: r => r.sp == null ? '' : pct(r.sp)},
+    {label: 'Difference', num: 1, get: r => r.diff == null ? (r.is_sp500 ? el('span', {class: 'muted'}, 'is the S&P 500') : el('span', {class: 'muted'}, 'no price history yet')) : el('span', {class: r.diff >= 0 ? 'down' : 'up'}, pp(r.diff))},
+    {label: '$ vs S&P 500', num: 1, get: r => r.ahead == null ? '' : el('b', {}, sgn(r.ahead))}],
+    [...B.rows.filter(r => r.is_sp500), ...others.slice().reverse(), ...B.rows.filter(r => !r.is_sp500 && r.ret == null)]));
+  $('benchfoot').textContent = '$ vs S&P 500 = what each fund is worth today minus what the same money would be worth had it tracked the S&P 500 over those dates. ' +
+    'A year is short for judging a fund; use it to spot positions that keep lagging. Not advice: selling in a taxable account can trigger capital-gains tax.';
+})();
+
+(function () {
+  const leg = (host, sr) => sr.forEach(x => { const sp = el('span'), i = el('i'); i.style.background = 'var(' + x.color + ')'; sp.append(i, x.name); host.append(sp); });
+  const P = D.prop_bench;
+  if (!P) $('pbchart').append(el('div', {class: 'empty'}, 'Needs the home settings and S&P 500 data.'));
+  else {
+    $('pbnote').textContent = 'Bought ' + monthLabel(P.since) + ' ' + P.since.slice(0, 4) + ', remodel ' + P.improvements + (P.loan_month ? ', mortgage ' + monthLabel(P.loan_month) + ' ' + P.loan_month.slice(0, 4) + ' (cash back out)' : '') + ', then every mortgage payment, cost and booking.';
+    if (P.assumed_purchase_month || P.assumed_improvements_month) $('pbnote').textContent += ' ⚠ Some dates are assumed.';
+    tiles($('pbtiles'), [['Equity today (est.)', money(P.equity, true), 'value minus mortgage'], ['Same cash in S&P 500', money(P.sp500, true), 'yearly ' + pct(P.sp_irr) + ' vs house ' + pct(P.irr)],
+      ['Difference', sgn(P.ahead), P.ahead >= 0 ? 'house ahead' : 'S&P 500 ahead']]);
+    const sr = [{name: 'Your equity (est.)', color: '--s1', points: P.series.filter(d => d.equity != null).map(d => [d.month + '-15', d.equity])},
+                {name: 'Same cash in the S&P 500', color: '--s2', points: P.series.map(d => [d.month + '-15', d.sp500])}];
+    leg($('pbleg'), sr); lineChart($('pbchart'), sr, 'Home equity vs the same cash in the S&P 500', {monthly: true, floor0: true});
+  }
+  const I = D.inv_bench;
+  if (!I) $('ibchart').append(el('div', {class: 'empty'}, 'Needs investment balances and S&P 500 data.'));
+  else {
+    $('ibnote').textContent = (I.accounts || []).length + ' brokerage and IRA accounts vs a shadow S&P 500 account that started with the same balance on ' + dayLabel(I.since) + ' and gets the same deposits. 401(k), HSA and RSUs are left out (payroll money has no dated deposits).';
+    tiles($('ibtiles'), [['Your accounts', money(I.actual, true), 'as of ' + dayLabel(I.series[I.series.length - 1].date)], ['S&P 500 shadow', money(I.sp500, true), 'same start, same deposits'], ['Difference', sgn(I.ahead), I.ahead >= 0 ? 'you ahead' : 'S&P 500 ahead']]);
+    if (I.series.length < 14) $('ibchart').append(el('div', {class: 'empty'}, 'Tracking started ' + dayLabel(I.since) + ' (when balances became complete). The chart fills in with every sync.'));
+    else { const sr = [{name: 'Your brokerage & IRAs', color: '--s1', points: I.series.map(d => [d.date, d.actual])}, {name: 'Same money in the S&P 500', color: '--s2', points: I.series.map(d => [d.date, d.sp500])}];
+      leg($('ibleg'), sr); lineChart($('ibchart'), sr, 'Brokerage and IRAs vs an S&P 500 shadow account', {floor0: false}); }
+  }
+  $('pbfoot').textContent = 'Home value is an estimate (purchase price, then appraisal, moved with the Zillow index for your ZIP); it leaves out credit-line interest, any property tax and insurance paid before the mortgage, and the 6–8% cost of selling. Whole property, before any split with your partner. Fund-by-fund comparison is under Investments.';
+})();
+
+// ===================== spending =====================
+(function () {
+  const data = D.cashflow; const W = 760, H = 250, L = 44, R = 8, T = 10, B = 26;
+  const full = data.filter(d => d.month < CUR); const avg = full.reduce((a, d) => a + d.spend, 0) / Math.max(1, full.length);
+  const [lo, hi] = range(data.flatMap(d => [d.income, d.spend])); const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Monthly personal income and spending'});
+  axisY(s, lo, hi, L, R, W, y);
+  const band = (W - L - R) / data.length, bw = Math.min(24, (band - 10) / 2);
+  data.forEach((d, i) => { const cx = L + band * i + band / 2;
+    [['income', '--s1', cx - bw - 1], ['spend', '--s2', cx + 1]].forEach(([k, c, x]) => { const p = svgEl('path', {d: colPath(x, y(0), y(Math.max(0, d[k])), bw), fill: css(c)}); if (d.month === CUR) p.setAttribute('fill-opacity', '.45'); s.append(p); });
+    const hit = svgEl('rect', {x: L + band * i, y: T, width: band, height: H - T - B, fill: 'transparent'});
+    hover(hit, monthLabel(d.month) + ' ' + d.month.slice(0, 4) + (d.month === CUR ? ' (so far)' : ''), [['Income', money(d.income), css('--s1')], ['Spending', money(d.spend), css('--s2')], ['Left over', money(d.net)], ['Savings rate', pct(d.savings_rate)]]); s.append(hit);
+    const t = svgEl('text', {x: cx, y: H - 8, 'text-anchor': 'middle'}); t.textContent = monthLabel(d.month); s.append(t); });
+  $('cf').append(s, el('p', {class: 'foot'}, 'Average over the last ' + full.length + ' full months: ' + money(full.reduce((a, d) => a + d.income, 0) / Math.max(1, full.length)) + ' in, ' + money(avg) + ' spent. Spikes in income are tax refunds.'));
+})();
+
+(function () {
+  const data = D.cashflow.filter(d => d.month < CUR && d.savings_rate != null);
+  if (data.length < 2) { $('sr').append(el('div', {class: 'empty'}, 'Needs two full months.')); }
+  else lineChart($('sr'), [{name: 'Savings rate', color: '--s1', points: data.map(d => [d.month + '-15', d.savings_rate])}], 'Personal savings rate by month', {w: 380, h: 170, floor0: true, monthly: true, fmt: pct});
+  const vals = data.map(d => d.savings_rate);
+  const last = vals[vals.length - 1]; if (last != null) $('sr').append(el('p', {class: 'foot'}, 'Last full month ' + pct(last) + '; 6-month average ' + pct(vals.slice(-6).reduce((a, v) => a + v, 0) / Math.min(6, vals.length)) + '.'));
+  const rows = D.income_sources.filter(r => r.total > 0); const tot = rows.reduce((a, r) => a + r.total, 0);
+  if (!tot) return; const seg = el('div', {class: 'seg', role: 'img', 'aria-label': 'Income sources'}); const leg = el('div', {class: 'legend'});
+  rows.forEach((r, i) => { const c = `var(--s${i + 1})`; const b = el('div'); b.style.flex = r.total; b.style.background = c; if (i === 3) b.style.color = '#0b0b0b';
+    if (r.total / tot > 0.14) b.textContent = pct(r.total / tot); hover(b, r.category, [['12 months', money(r.total)], ['Share', pct(r.total / tot)]]); seg.append(b);
+    const l = el('span'); const sw = el('i'); sw.style.background = c; l.append(sw, document.createTextNode(r.category + ' ' + money(r.total, true))); leg.append(l); });
+  $('inc').append(seg, leg);
+})();
+
+// spending by category: months + this year vs last year
+(function () {
+  const rows = D.monthly_categories; if (!rows.length) { $('mbm').append(el('div', {class: 'empty'}, 'No spending yet.')); return; }
+  const months = [...new Set(rows.map(r => r.month))].sort(); const full = months.filter(m => m < CUR);
+  const by = {}; for (const r of rows) (by[r.category] ??= {})[r.month] = r.spend;
+  const yoy = Object.fromEntries(D.yoy.map(r => [r.category, r]));
+  for (const c in yoy) by[c] ??= {};
+  const cats = Object.keys(by).map(c => ({c, tot: full.reduce((a, m) => a + (by[c][m] || 0), 0), y: yoy[c] || {this_ytd: 0, last_ytd: 0}}))
+    .filter(o => o.tot > 0 || o.y.this_ytd > 0 || (by[o.c][CUR] || 0) > 0).sort((a, b) => b.tot - a.tot);
+  const fmt = v => v == null || Math.abs(v) < 0.5 ? '' : (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
+  const t = el('table', {class: 'mbm'}); const hr = el('tr'); hr.append(el('th', {}, 'Category'));
+  for (const m of months) hr.append(el('th', {class: 'num' + (m === CUR ? ' partial' : '')}, monthLabel(m) + (m === CUR ? ' so far' : '')));
+  const yr = new Date().getFullYear();
+  for (const [h, sep] of [['Avg / mo', 1], [yr + ' so far', 1], [(yr - 1) + ' same dates', 0], ['Change', 0]]) hr.append(el('th', {class: 'num' + (sep ? ' sep' : '')}, h));
+  t.append(hr);
+  const tot = {ytd: 0, last: 0, avg: 0, m: {}};
+  for (const {c, tot: ct, y} of cats) { const tr = el('tr'); tr.append(el('td', {}, c)); const avg = ct / Math.max(1, full.length);
+    const max = Math.max(...full.map(m => by[c][m] || 0));
+    for (const m of months) { const v = by[c][m]; tot.m[m] = (tot.m[m] || 0) + (v || 0); const td = el('td', {class: 'c' + (m === CUR ? ' partial' : '')});
+      if (v >= 0.5 && max > 0) { const i = el('i'); i.style.opacity = (0.08 + 0.42 * v / max).toFixed(2); td.append(i); }
+      td.append(el('span', {}, fmt(v))); if (v) hover(td, c + ' · ' + monthLabel(m) + ' ' + m.slice(0, 4), [['Spent', money(v)], ['Category average', money(avg)]]); tr.append(td); }
+    const ch = y.last_ytd > 0 ? (y.this_ytd - y.last_ytd) / y.last_ytd : null;
+    tr.append(el('td', {class: 'num sep'}, fmt(avg)), el('td', {class: 'num sep'}, fmt(y.this_ytd)), el('td', {class: 'num'}, fmt(y.last_ytd)));
+    const chTd = el('td', {class: 'num'}); if (ch != null && Math.abs(y.this_ytd - y.last_ytd) >= 50) chTd.append(el('span', {class: Math.abs(ch) < 0.05 ? '' : ch > 0 ? 'up' : 'down'}, (ch > 0 ? '▲ ' : '▼ ') + Math.min(999, Math.abs(Math.round(ch * 100))) + '%'));
+    tr.append(chTd); t.append(tr); tot.ytd += y.this_ytd; tot.last += y.last_ytd; tot.avg += avg; }
+  const tr = el('tr', {class: 'tot'}); tr.append(el('td', {}, 'Total'));
+  for (const m of months) tr.append(el('td', {class: 'num' + (m === CUR ? ' partial' : '')}, fmt(tot.m[m])));
+  const ch = tot.last ? (tot.ytd - tot.last) / tot.last : null;
+  tr.append(el('td', {class: 'num sep'}, fmt(tot.avg)), el('td', {class: 'num sep'}, fmt(tot.ytd)), el('td', {class: 'num'}, fmt(tot.last)),
+    el('td', {class: 'num ' + (ch > 0.05 ? 'up' : ch < -0.05 ? 'down' : '')}, ch == null ? '' : (ch > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(ch * 100)) + '%'));
+  t.append(tr); $('mbm').append(t);
+  const odd = cats.filter(o => o.y.last_ytd < -100 || o.y.this_ytd < -100);
+  if (odd.length) { const ex = cats.filter(o => !odd.includes(o) && o.c !== 'Household Share');
+    const a = ex.reduce((s, o) => s + o.y.this_ytd, 0), b = ex.reduce((s, o) => s + o.y.last_ytd, 0);
+    $('mbm').append(el('p', {class: 'foot'}, odd.map(o => o.c + ' was ' + whole(o.y.last_ytd) + ' last year').join('; ') +
+      ' (money received, e.g. Venmo settle-ups), which inflates the year-over-year change. Without ' + odd.map(o => o.c).join(', ') +
+      ' and Household Share, spending is ' + whole(a) + ' vs ' + whole(b) + ' (' + (a >= b ? '▲ ' : '▼ ') + Math.abs(Math.round((a - b) / b * 100)) + '%).')); }
+})();
+
+// card check
+(function () {
+  const C = D.cards; const used = C.cards.filter(c => C.rows.some(r => r.by_card[c.id]));
+  if (!C.rows.length) { $('cards').append(el('div', {class: 'empty'}, 'No card spending yet.')); return; }
+  $('cardnote').textContent = C.products_known ? 'Personal card spending over 12 months, by category and card. "Best card" is the highest-earning of your cards for that category (points valued at 1¢).'
+    : 'Personal card spending over 12 months, by category and card. Tell Claude which product each card is (e.g. "1234 is Sapphire Preferred") to see rewards you’re missing.';
+  const cols = [{label: 'Category', get: r => r.category}, ...used.map(c => ({label: c.label, num: 1, get: r => {
+      const v = r.by_card[c.id]; if (!v) return ''; const share = v / r.total; const s = el('span', {class: share >= 0.5 ? '' : 'muted'}, whole(v)); return s; }})),
+    {label: 'Total', num: 1, get: r => whole(r.total)}];
+  if (C.products_known) cols.push({label: 'Best card', get: r => r.best ? r.best + ' (' + r.best_rate + 'x)' : ''}, {label: 'Missed / yr', num: 1, get: r => r.missed > 1 ? el('span', {class: 'up'}, whole(r.missed)) : ''});
+  $('cards').append(table(cols, C.rows.filter(r => r.total >= 50)));
+  if (C.products_known) $('cards').append(el('p', {class: 'foot'}, 'Using the best card for each category would have earned about ' + whole(C.missed_total) + ' more over 12 months.'));
+})();
+
+// ===================== rental =====================
+(function () {
+  const RB = D.rental_biz, P = D.rental.property;
+  // only show what applies: the rental parts if there is a rental, the home part if there is a home
+  document.querySelectorAll('.rental-only').forEach(e => { if (!D.has_rental) e.style.display = 'none'; });
+  document.querySelectorAll('.home-only').forEach(e => { if (!D.has_rental && !P) e.style.display = 'none'; });
+  if (!D.has_rental && P) { $('rental').textContent = 'Home'; $('navrental').textContent = 'Home';
+    $('rentalsub').textContent = 'Your home’s estimated value, the mortgage, and the equity you hold in it.'; }
+  if (RB && RB.months.length) {
+    const Y = RB.years[RB.year] || RB.ttm, last12 = RB.months.filter(m => !m.partial).slice(-12);
+    $('rnote').textContent = RB.year + ' so far. Cash flow is what the rental added to (or needed from) your cash after the full mortgage; principal is savings held in the house.';
+    tiles($('rtiles'), [['Cash flow ' + RB.year, whole(Y.cash_flow), whole(RB.ttm.cash_flow / Math.max(1, RB.ttm.months)) + '/mo over the last 12 months'],
+      ['Equity built', whole(Y.principal), 'principal paid this year'],
+      ['Net effect', whole(Y.cash_flow + Y.principal), 'cash flow + equity built'],
+      ['Taxable result (est.)', whole(Y.taxable), Y.taxable < 0 ? 'a loss: ask a CPA whether it offsets your salary' : 'adds to taxable income']]);
+    const W = 520, H = 150, L = 46, R = 6, T = 8, Bt = 22, n = last12.length;
+    const [lo, hi] = range(last12.map(d => d.cash_flow)); const y = v => T + (H - T - Bt) * (1 - (v - lo) / (hi - lo));
+    const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Rental cash flow per month'}); axisY(s, lo, hi, L, R, W, y);
+    const band = (W - L - R) / n, bw = Math.min(22, band - 6);
+    last12.forEach((d, i) => { const x = L + band * i + (band - bw) / 2, up = d.cash_flow >= 0;
+      s.append(svgEl('path', {d: up ? colPath(x, y(0), y(d.cash_flow), bw) : `M${x},${y(0)} H${x + bw} V${y(d.cash_flow)} H${x} Z`, fill: css(up ? '--s3' : '--s2')}));
+      const hit = svgEl('rect', {x: L + band * i, y: T, width: band, height: H - T - Bt, fill: 'transparent'});
+      hover(hit, monthLabel(d.month) + ' ' + d.month.slice(0, 4), [['Cash flow', money(d.cash_flow)], ['Revenue', money(d.revenue)], ['Mortgage', money(d.mortgage)]]); s.append(hit);
+      const t = svgEl('text', {x: x + bw / 2, y: H - 6, 'text-anchor': 'middle'}); t.textContent = monthLabel(d.month); s.append(t); });
+    $('rchart').append(s);
+  } else $('rchart').append(el('div', {class: 'empty'}, 'No rental activity yet.'));
+  // home value & equity (part of your net worth)
+  if (!P) { $('hchart').append(el('div', {class: 'empty'}, 'Tell Claude the home’s ZIP, a recent valuation, and the mortgage details to track equity.')); return; }
+  $('hnote').textContent = 'Estimated value = your ' + money(P.anchor, true) + ' appraisal (' + P.anchor_month + ') moved by the Zillow home value index for the ZIP (latest ' + P.as_of + '). Mortgage balance from the amortization schedule. Both are estimates.';
+  tiles($('htiles'), [['Estimated value', money(P.value, true), 'bought for ' + money(P.purchase, true)], ['Mortgage balance', money(P.loan, true), 'P&I ' + whole(P.pi) + '/mo'], ['Equity', money(P.equity, true), 'loan-to-value ' + pct(P.ltv)]]);
+  legend($('hleg'), [['Home value', '--s1'], ['Mortgage balance', '--s2']]);
+  lineChart($('hchart'), [{name: 'Home value', color: '--s1', points: P.history.map(h => [h.month + '-01', h.value])}, {name: 'Mortgage balance', color: '--s2', points: P.history.map(h => [h.month + '-01', h.loan])}],
+    'Home value and mortgage balance', {floor0: true, monthly: true, extra: (d, at) => { const h = P.history.find(x => x.month === d.slice(0, 7)); return h ? [['Equity', money(h.value - h.loan)]] : []; }});
+  $('hchart').append(el('p', {class: 'foot'}, 'For a better number: your county assessor’s assessed value, or a Redfin/Zillow estimate. Tell Claude a new valuation to re-anchor.'));
+})();
+
+// ===================== investments =====================
+(function () {
+  const A = D.allocation; const rows = A.rows;
+  $('allocnote').textContent = 'Percentages are of the ' + money(A.itemized) + ' with position detail (of ' + money(A.total) + ' vested). The tick is the target: set your own by telling Claude; these defaults are only an example. Employer stock and speculative are limits, not goals.';
+  const t = table([{label: 'Type', get: r => r.label}, {label: '', get: r => r.pct == null ? '' : progress(r.pct, 1, {mark: r.target, cls: r.cap && r.pct > r.target ? 'over' : ''})},
+    {label: 'Value', num: 1, get: r => whole(r.value)}, {label: 'Now', num: 1, get: r => r.pct == null ? 'mix unknown' : pct(r.pct)}, {label: 'Target', num: 1, get: r => r.target == null ? '' : (r.cap ? '≤ ' : '') + pct(r.target)},
+    {label: 'Gap', num: 1, get: r => r.target == null ? '' : (() => { const g = (r.target - r.pct) * A.itemized;
+      if (r.cap) return r.pct <= r.target ? el('span', {class: 'muted'}, 'under limit') : el('span', {class: 'up'}, 'trim ' + money(-g, true));
+      return Math.abs(g) < A.itemized * 0.02 ? el('span', {class: 'muted'}, 'on target') : el('span', {}, (g > 0 ? 'add ' : 'trim ') + money(Math.abs(g), true)); })()}], rows);
+  t.querySelectorAll('td:nth-child(2)').forEach(td => td.style.width = '34%'); $('alloc').append(t);
+  const unv = A.unvested.reduce((a, r) => a + r.current, 0);
+  $('allocfoot').textContent = (A.not_itemized.length ? 'Not itemized: ' + A.not_itemized.join(', ') + ' (Fidelity doesn’t share positions yet). ' : '') +
+    (unv ? 'Unvested RSUs (' + money(unv, true) + ') aren’t counted; as they vest, selling and moving the money into your target mix keeps employer stock from dominating, since your paycheck already depends on it.' : '');
+})();
+(function () {
+  const G = D.growth; const host = $('growth');
+  if (G.cost_basis) tiles(host, [['Put in (itemized holdings)', money(G.cost_basis, true)], ['Worth now', money(G.basis_value, true)], ['Growth', money(G.basis_value - G.cost_basis, true), pct((G.basis_value - G.cost_basis) / G.cost_basis) + ' on what you put in']]);
+  if (G.since) host.append(el('p', {class: 'foot'}, 'Since ' + dayLabel(G.since) + ': ' + money(G.contributions) + ' added from the bank, ' + (G.market >= 0 ? '+' : '') + money(G.market) + ' from markets. This becomes a monthly breakdown as history builds.'));
+})();
+(function () {
+  const rows = D.holdings; if (!rows.length) { $('hold').append(el('div', {class: 'empty'}, 'No holdings detail yet.')); return; }
+  const tot = rows.reduce((a, r) => a + r.value, 0);
+  $('hold').append(table([{label: 'Ticker', get: r => r.ticker || '—'}, {label: 'Name', get: r => { const p = (r.security_name || '').split(' - '); return (p.length > 1 && !/^(Ordinary|Common|Class)/.test(p[1]) ? p[1] : p[0]).slice(0, 44); }},
+    {label: 'Value', num: 1, get: r => whole(r.value)}, {label: 'Share', num: 1, get: r => pct(r.value / tot)}, {label: 'Cost', num: 1, get: r => whole(r.cost)},
+    {label: 'Gain', num: 1, get: r => r.gain == null ? '—' : signed(r.gain)}, {label: '', num: 1, get: r => r.cost ? pct(r.gain / r.cost) : ''}], rows));
+})();
+
+// ===================== taxes =====================
+(function () {
+  const X = D.taxes; $('taxsub').textContent = X.year + ' tax year. Not tax advice: confirm with a CPA.';
+  for (const r of X.room) { const box = el('div', {class: 'goal'}); const row = el('div', {class: 'row'});
+    row.append(el('b', {}, r.name), el('span', {class: 'st'}, r.done == null ? 'not tracked yet' : whole(r.done) + ' of ' + whole(r.limit) + ' · ' + whole(Math.max(0, r.limit - r.done)) + ' left'));
+    box.append(row, progress(r.done || 0, r.limit, {cls: r.done >= r.limit ? 'done' : ''}), el('div', {class: 'd'}, r.how)); $('room').append(box); }
+  if (!X.losses.length) $('tlh').append(el('div', {class: 'empty'}, 'No positions below cost.'));
+  else { $('tlh').append(table([{label: 'Ticker', get: r => r.ticker}, {label: 'Value', num: 1, get: r => whole(r.value)}, {label: 'Loss', num: 1, get: r => signed(r.unrealized_gain)}], X.losses));
+    $('tlh').append(el('p', {class: 'foot'}, 'Total ' + whole(-X.loss_total) + ' of losses. Wash-sale rule: don’t buy the same or a substantially identical fund within 30 days before or after, in any account (IRAs included).')); }
+  if (X.dividends) $('tlh').append(el('p', {class: 'foot'}, whole(X.dividends) + ' of dividends in taxable accounts this year. Reinvested, but still taxable (1099-DIV).'));
+  $('refunds').append(table([{label: 'Received in', get: r => r.year}, {label: 'Refund', num: 1, get: r => whole(r.amount)}], X.refunds));
+  if (X.refunds.length) $('refunds').append(el('p', {class: 'foot'}, 'Big refunds mean too much was withheld during the year. Adjusting your W-4 puts that money in your paycheck (and your savings plan) instead.'));
+})();
+
+// ===================== accounts =====================
+(function () {
+  $('acct').append(table([{label: 'Institution', get: r => r.institution}, {label: 'Account', get: r => r.name + (r.mask ? ' ··' + r.mask : '')},
+    {label: 'Type', get: r => el('span', {class: 'pill'}, r.subtype || r.type)},
+    {label: 'Counted', get: r => r.in_net_worth ? (r.source === 'estimate' ? el('span', {class: 'muted'}, 'yes · estimate') : 'yes') : el('span', {class: 'muted'}, 'no · unvested')},
+    {label: 'Balance', num: 1, get: r => money(r.signed_balance)}], D.accounts));
+})();
+</script></body></html>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Finance engine: weekly digest push
+After=fin-sync.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@PROJECT@
+ExecStartPre=@UV@ run --frozen fin sync --if-older-than 360
+ExecStart=@UV@ run --frozen fin digest --send
+UMask=0077

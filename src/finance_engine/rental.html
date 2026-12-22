@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rental business review</title>
+<style>
+/*__BASE_CSS__*/
+header a.back{color:var(--text-secondary);text-decoration:none;font-size:13px}
+header a.back:hover{color:var(--text-primary)}
+.links{display:flex;gap:14px;align-items:center}
+.btn{display:inline-block;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);text-decoration:none}
+.btn:hover{border-color:var(--axis)}
+.tile .delta .down,.tile .delta .up{font-weight:600}
+.stmt th.yr,.stmt td.yr{font-weight:600}
+.stmt th.early{color:var(--axis)}
+.stmt td.neg{color:var(--down-bad)}
+.hbar{display:grid;grid-template-columns:minmax(120px,220px) 1fr 80px;gap:6px 12px;align-items:center;font-size:13px}
+.hbar .track{height:14px}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums}
+.big2{font-size:30px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin:2px 0 10px}
+.say{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--grid);font-size:13.5px}
+.say:last-child{border-bottom:none}.say b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.say .d{grid-column:1/-1;color:var(--text-secondary);font-size:12px;margin-top:-4px}
+.altin{display:flex;gap:18px;flex-wrap:wrap;margin:4px 0 14px;font-size:12.5px;color:var(--text-secondary)}
+.altin label{display:flex;flex-direction:column;gap:4px}
+.altin input{width:120px;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font:inherit;font-variant-numeric:tabular-nums}
+table.alt td.num b{font-size:14px}table.alt tr.tot td{font-size:14px}table.alt th{white-space:normal;vertical-align:bottom}
+.ok{color:var(--up-good);font-weight:600}.no{color:var(--down-bad);font-weight:600}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<header><div><a class="back" href="dashboard.html">← Money dashboard</a><h1>Rental business review</h1><div class="sub" id="asof"></div></div>
+  <div class="links" id="links"></div></header>
+<nav aria-label="Sections"><a href="#score">Scorecard</a><a href="#review">Review</a><a href="#decide">Decisions</a>
+  <a href="#guests">Guests &amp; pricing</a><a href="#trend">Revenue</a><a href="#pl">P&amp;L</a><a href="#costs">Costs</a>
+  <a href="#invest">Investment</a><a href="#tax">Taxes</a><a href="#checks">Data checks</a></nav>
+
+<div class="part" id="score">Scorecard</div><div class="sub" id="scoresub"></div>
+<div class="grid">
+  <section class="card span-12"><div class="pick" style="margin-top:0"><label for="period">Period</label><select id="period"></select><span class="sub" id="periodnote" style="font-weight:400"></span></div>
+    <div class="tiles" id="kpi" style="margin-top:10px"></div><p class="foot" id="kpifoot"></p></section>
+</div>
+
+<div class="part" id="review">Review</div><div class="sub">What to look at in a scheduled review, and what moved recently.</div>
+<div class="grid">
+  <section class="card span-5"><h2>Worth checking</h2><p class="note">Flags from the latest numbers.</p><ul class="ins" id="flags"></ul></section>
+  <section class="card span-7"><h2>Last 45 days</h2><p class="note">Every rental transaction from linked accounts, newest first.</p><div class="scroll" id="recent"></div></section>
+</div>
+
+<div class="part" id="decide">Decisions</div><div class="sub">Tools for the big calls. Sliders and boxes only change this view; nothing is saved.</div>
+<div class="grid">
+  <section class="card span-5"><h2>What it takes to break even</h2><p class="note" id="benote"></p><div id="be"></div><p class="foot" id="befoot"></p></section>
+  <section class="card span-7"><h2>What if…</h2><p class="note" id="wifnote"></p>
+    <div class="proj"><div class="ctl" id="wifctl"></div><div><div class="tiles" id="wiftiles" style="margin-bottom:12px"></div><div id="wiftable"></div></div></div></section>
+  <section class="card span-12"><h2>Keep it short-term, or change course?</h2><p class="note" id="altnote"></p>
+    <div class="altin" id="altin"></div><div class="scroll" id="alt"></div><p class="foot" id="altfoot"></p></section>
+  <section class="card span-6"><h2 id="planh">Plan</h2><p class="note" id="plannote"></p><div id="plan"></div></section>
+  <section class="card span-6"><h2>Cash reserve</h2><p class="note" id="resnote"></p><div id="res"></div></section>
+</div>
+
+<div class="part" id="guests">Guests &amp; pricing</div><div class="sub" id="gsub">From the bookings in the business books: nights, price per night, how far ahead guests book.</div>
+<div class="grid">
+  <section class="card span-12"><div class="tiles" id="gtiles"></div><p class="foot" id="gfoot"></p></section>
+  <section class="card span-7"><h2>Occupancy and price, month by month</h2><p class="note">Share of nights with a guest (bars) and net payout per booked night. Faded = on the books, not yet stayed.</p>
+    <h3>Occupancy</h3><div id="occchart"></div><h3>Net per booked night</h3><div id="adrchart"></div></section>
+  <section class="card span-5"><h2>On the books</h2><p class="note" id="pacenote"></p><div id="pace"></div><h3>Upcoming stays</h3><div class="scroll" id="upcoming"></div></section>
+  <section class="card span-7"><h2>Airbnb vs VRBO, and by listing</h2><p class="note" id="platnote"></p><div class="scroll" id="plat"></div><div class="scroll" id="listing" style="margin-top:14px"></div></section>
+  <section class="card span-5"><h2>Cancellations</h2><p class="note" id="cxnote"></p><div class="scroll" id="cx"></div></section>
+</div>
+
+<div class="part" id="trend">Revenue</div><div class="sub">Every month since the first payout.</div>
+<div class="grid">
+  <section class="card span-12"><h2>Monthly revenue, cash flow and break-even</h2><p class="note" id="mnote"></p>
+    <div class="legend" id="mleg"></div><div id="mchart"></div></section>
+  <section class="card span-7"><h2>Seasonality</h2><p class="note">Revenue by calendar month, one line per year. The basement alone was listed in 2025, the full house from March 2026.</p>
+    <div class="legend" id="sleg"></div><div id="schart"></div></section>
+  <section class="card span-5"><h2>Winter outlook</h2><p class="note" id="wnote"></p><div id="winter"></div></section>
+</div>
+
+<div class="part" id="pl">Profit &amp; loss</div><div class="sub">Cash basis, by month, with a total for each year. Costs grouped the way Schedule E lists them.</div>
+<div class="grid">
+  <section class="card span-12"><div class="scroll" id="stmt"></div><p class="foot" id="stmtfoot"></p></section>
+</div>
+
+<div class="part" id="costs">Costs</div><div class="sub">Where the money goes.</div>
+<div class="grid">
+  <section class="card span-6"><h2>Operating costs by type</h2><p class="note" id="cnote"></p><div id="cbars"></div></section>
+  <section class="card span-6"><h2>Biggest payees</h2><p class="note">Last 12 full months.</p><div class="scroll" id="payees"></div></section>
+</div>
+
+<div class="part" id="invest">Investment</div><div class="sub">The house as an investment: what's been put in, what it's worth, what it earns.</div>
+<div class="grid">
+  <section class="card span-7"><h2>Money in, and what it earns</h2><p class="note" id="invnote"></p><div id="inv"></div><p class="foot" id="invfoot"></p></section>
+  <section class="card span-5"><h2>Property</h2><p class="note" id="pnote"></p><div class="tiles" id="ptiles"></div><p class="foot" id="pfoot"></p></section>
+</div>
+
+<div class="part" id="tax">Taxes</div><div class="sub">Estimates for planning. Your CPA sets the real numbers.</div>
+<div class="grid">
+  <section class="card span-7"><h2>Schedule E so far this year</h2><p class="note" id="senote"></p><div id="sched"></div></section>
+  <section class="card span-5"><h2>Can the loss lower your salary taxes?</h2><p class="note">A short-term rental's loss can offset W-2 income only if both tests pass for the year.</p><ul class="ins" id="taxtests"></ul><p class="foot" id="taxfoot"></p></section>
+</div>
+
+<div class="part" id="checks">Data checks</div><div class="sub">Every booking in the books matched against the payouts the bank received. Accurate numbers start here.</div>
+<div class="grid">
+  <section class="card span-12"><div class="tiles" id="chtiles" style="margin-bottom:8px"></div><div id="chk"></div></section>
+</div>
+</div><div id="tip" role="status"></div></div>
+<script>
+const D = __DATA__;
+//__BASE_JS__
+
+const B = D, M = B.months || [];
+const ym = m => monthLabel(m) + (monthLabel(m).includes("'") ? '' : " '" + m.slice(2, 4));
+const neg = v => v < 0 ? 'neg' : '';
+const chg = (a, b) => b ? (a - b) / Math.abs(b) : null;
+const chgEl = (a, b, goodUp = true) => { const c = chg(a, b); if (c == null) return null;
+  return el('span', {class: c === 0 ? '' : (c > 0) === goodUp ? 'down' : 'up'}, (c > 0 ? '+' : '') + Math.round(c * 100) + '%'); };
+
+$('asof').textContent = 'As of ' + new Date(D.generated + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+if (B.books_url) $('links').append(el('a', {class: 'btn', href: B.books_url, target: '_blank', rel: 'noopener'}, 'Open the books ↗'));
+
+if (!M.length) {
+  document.querySelectorAll('.grid').forEach(g => g.replaceChildren());
+  $('scoresub').textContent = 'No rental payouts yet. Rental transactions show up here once they are tagged scope = rental.';
+} else {
+
+// ===================== scorecard =====================
+(function () {
+  const yrs = Object.keys(B.years), thisYr = B.year;
+  $('scoresub').textContent = 'Open since ' + ym(B.since) + (B.op_start && B.op_start > B.since ? ', fully operating since ' + ym(B.op_start) : '') +
+    '. The business alone: payouts in, costs and the full mortgage out.';
+  const opts = [];
+  if (B.years[thisYr]) opts.push(['y:' + thisYr, thisYr + ' so far']);
+  opts.push(['ttm', 'Last 12 full months']);
+  yrs.filter(y => y !== thisYr).reverse().forEach(y => opts.push(['y:' + y, y]));
+  opts.push(['life', 'Since opening']);
+  for (const [v, l] of opts) $('period').append(el('option', {value: v}, l));
+  const get = v => v === 'ttm' ? B.ttm : v === 'life' ? B.life : B.years[v.slice(2)];
+  function draw() {
+    const v = $('period').value, T = get(v), host = $('kpi'); host.replaceChildren();
+    const lyT = v === 'y:' + thisYr ? B.yoy.last : null;     // same full months last year
+    $('periodnote').textContent = T.months + ' month' + (T.months === 1 ? '' : 's') + (v === 'y:' + thisYr ? ', this month in progress' : '') +
+      (lyT ? ' · % = vs the same ' + B.yoy.months.length + ' full months last year' : '');
+    const yo = (k, up) => lyT ? chgEl(B.yoy.this[k], lyT[k], up) : null;
+    const item = (lab, val, sub, delta) => { const t = el('div', {class: 'tile'}); t.append(el('div', {class: 'lab'}, lab), el('div', {class: 'val'}, val));
+      const d = el('div', {class: 'delta'}); if (delta) d.append(delta, document.createTextNode(' ')); d.append(document.createTextNode(sub || '')); t.append(d); host.append(t); };
+    item('Revenue', whole(T.revenue), 'Airbnb ' + money(T.Airbnb, true) + ' · VRBO ' + money(T.VRBO, true), yo('revenue', true));
+    item('Operating costs', whole(T.operating), pct(T.expense_ratio) + ' of revenue', yo('operating', false));
+    item('Net operating income', whole(T.noi), pct(T.margin) + ' margin, before the mortgage', yo('noi', true));
+    item('Mortgage', whole(T.mortgage), 'revenue covers ' + pct(T.coverage) + ' of it');
+    item('Cash flow', whole(T.cash_flow), T.profitable + ' of ' + T.months + ' months positive', yo('cash_flow', true));
+    item('Equity built', whole(T.principal), 'principal paid down');
+    item('Taxable result (est.)', whole(T.taxable), 'after interest, escrow' + (T.depreciation ? ', depreciation' : ''));
+    item('Payouts', Math.round(T.payouts), (T.avg_payout ? whole(T.avg_payout) + ' average' : '') + (T.refunds ? ' · ' + Math.round(T.refunds) + ' refunds' : ''));
+    $('kpifoot').textContent = 'Monthly average: revenue ' + whole(T.revenue / T.months) + ', cash flow ' + whole(T.cash_flow / T.months) +
+      '. Break-even is about ' + whole(B.breakeven) + '/month (recent mortgage + average operating costs).' +
+      (B.preopen.n ? ' ' + whole(B.preopen.total) + ' of costs before the first payout aren’t counted here.' : '');
+    drawCosts(T, $('period').selectedOptions[0].textContent);
+  }
+  $('period').addEventListener('change', draw);
+  draw();
+})();
+
+// ===================== review =====================
+(function () {
+  const IC = {alert: '!', warn: '!', info: 'i', good: '✓'};
+  for (const f of B.review) { const li = el('li'); li.append(el('span', {class: 'ic ' + f.level}, IC[f.level]));
+    const d = el('div'); d.append(el('b', {}, f.title), el('div', {class: 'd'}, f.detail)); li.append(d); $('flags').append(li); }
+  if (!B.recent.length) { $('recent').append(el('div', {class: 'empty'}, 'Nothing in the last 45 days.')); return; }
+  const LINE = {revenue: 'Payout', mortgage: 'Mortgage'};
+  $('recent').append(table([{label: 'Date', get: r => dayLabel(r.date)}, {label: 'Payee', get: r => r.merchant || ''},
+    {label: 'Type', get: r => el('span', {class: 'muted'}, LINE[r.line] || r.category)},
+    {label: 'Amount', num: 1, get: r => signed(r.amount)}], B.recent));
+})();
+
+// ===================== monthly chart =====================
+(function () {
+  const W = 960, H = 280, L = 52, R = 10, T = 10, Bt = 26, n = M.length;
+  $('mnote').textContent = 'Bars are payouts per month by platform; the line is cash flow after the full mortgage; dashed is break-even (' + whole(B.breakeven) + '/mo). Faded = this month so far.';
+  legend($('mleg'), [['Airbnb', '--s1'], ['VRBO & other', '--s3'], ['Cash flow', '--s2'], ['Break-even', '--text-secondary', true]]);
+  const [lo, hi] = range([B.breakeven, ...M.map(d => d.revenue), ...M.map(d => d.cash_flow)]);
+  const y = v => T + (H - T - Bt) * (1 - (v - lo) / (hi - lo));
+  const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Monthly rental revenue and cash flow'}); axisY(s, lo, hi, L, R, W, y);
+  const band = (W - L - R) / n, bw = Math.min(30, band - 6), cx = i => L + band * i + band / 2;
+  const opIdx = B.op_start ? M.findIndex(d => d.month >= B.op_start) : -1;
+  if (opIdx > 0) { const xx = L + band * opIdx; s.append(svgEl('line', {x1: xx, x2: xx, y1: T, y2: H - Bt, stroke: css('--axis'), 'stroke-dasharray': '3 3'}));
+    const t = svgEl('text', {x: xx + 4, y: T + 10}); t.textContent = 'fully operating'; s.append(t); }
+  M.forEach((d, i) => { const x = cx(i) - bw / 2, a = Math.max(0, d.Airbnb), v = Math.max(0, d.VRBO + d.Other), op = d.partial ? .45 : 1;
+    if (a) s.append(svgEl('path', {d: v ? `M${x},${y(0)} V${y(a) + 1} H${x + bw} V${y(0)} Z` : colPath(x, y(0), y(a), bw), fill: css('--s1'), 'fill-opacity': op}));
+    if (v) s.append(svgEl('path', {d: colPath(x, y(a) - (a ? 1 : 0), y(a + v), bw), fill: css('--s3'), 'fill-opacity': op}));
+    if (n <= 24 || i % 2 === 0) { const t = svgEl('text', {x: cx(i), y: H - 8, 'text-anchor': 'middle'}); t.textContent = monthLabel(d.month); s.append(t); } });
+  s.append(svgEl('line', {x1: L, x2: W - R, y1: y(B.breakeven), y2: y(B.breakeven), stroke: css('--text-primary'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5, opacity: .6}));
+  s.append(svgEl('path', {d: M.map((d, i) => (i ? 'L' : 'M') + cx(i) + ',' + y(d.cash_flow)).join(' '), fill: 'none', stroke: css('--s2'), 'stroke-width': 2, 'stroke-linejoin': 'round'}));
+  M.forEach((d, i) => s.append(svgEl('circle', {cx: cx(i), cy: y(d.cash_flow), r: 3, fill: css('--s2')})));
+  M.forEach((d, i) => { const hit = svgEl('rect', {x: L + band * i, y: T, width: band, height: H - T - Bt, fill: 'transparent'});
+    hover(hit, ym(d.month) + (d.partial ? ' (so far)' : ''), [['Airbnb', money(d.Airbnb), css('--s1')], ['VRBO & other', money(d.VRBO + d.Other), css('--s3')],
+      ['Operating costs', money(d.operating)], ['Mortgage', money(d.mortgage)], ['Cash flow', money(d.cash_flow), css('--s2')], ['Payouts', String(Math.round(d.payouts))]]); s.append(hit); });
+  $('mchart').append(s);
+})();
+
+// ===================== seasonality =====================
+(function () {
+  const yrs = [...new Set(M.map(d => d.month.slice(0, 4)))], cols = ['--s4', '--s1', '--s3', '--s5', '--s6'];
+  const col = y => cols[(yrs.length - 1 - yrs.indexOf(y)) % cols.length];
+  const by = {}; for (const d of M) (by[d.month.slice(0, 4)] ||= {})[+d.month.slice(5)] = d;
+  legend($('sleg'), yrs.map(y => [y + (y === B.year ? ' (so far)' : ''), col(y)]));
+  const W = 640, H = 230, L = 48, R = 10, T = 10, Bt = 24;
+  const [lo, hi] = range(M.map(d => d.revenue)); const x = m => L + (W - L - R) * (m - 1) / 11, y = v => T + (H - T - Bt) * (1 - (v - lo) / (hi - lo));
+  const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Revenue by calendar month per year'}); axisY(s, lo, hi, L, R, W, y);
+  for (let m = 1; m <= 12; m++) { const t = svgEl('text', {x: x(m), y: H - 6, 'text-anchor': 'middle'}); t.textContent = new Date(2000, m - 1, 1).toLocaleString(undefined, {month: 'short'}); s.append(t); }
+  for (const yr of yrs) { const pts = Object.entries(by[yr]).map(([m, d]) => [+m, d]).sort((a, b) => a[0] - b[0]);
+    s.append(svgEl('path', {d: pts.map(([m, d], i) => (i ? 'L' : 'M') + x(m) + ',' + y(d.revenue)).join(' '), fill: 'none', stroke: css(col(yr)), 'stroke-width': 2, 'stroke-linejoin': 'round'}));
+    for (const [m, d] of pts) s.append(svgEl('circle', {cx: x(m), cy: y(d.revenue), r: 3, fill: css(col(yr)), 'fill-opacity': d.partial ? .4 : 1})); }
+  for (let m = 1; m <= 12; m++) { const hit = svgEl('rect', {x: x(m) - (W - L - R) / 22, y: T, width: (W - L - R) / 11, height: H - T - Bt, fill: 'transparent'});
+    const rows = yrs.filter(yr => by[yr][m]).map(yr => [yr, money(by[yr][m].revenue), css(col(yr))]); if (!rows.length) continue;
+    hover(hit, new Date(2000, m - 1, 1).toLocaleString(undefined, {month: 'long'}), rows); s.append(hit); }
+  $('schart').append(s);
+})();
+
+// ===================== winter =====================
+(function () {
+  const w = B.winter;
+  if (!w.length) { $('wnote').textContent = 'No fully operating winter on record yet. Dec–Mar is tracked against break-even here as it happens.';
+    $('winter').append(el('p', {class: 'foot'}, 'For planning: each winter month that earns half of break-even costs about ' + whole(B.breakeven / 2) + '. Over Dec–Mar that’s ~' + money(Math.round(B.breakeven * 2 / 1000) * 1000, true) + ', so holding that much of the summer surplus in reserve covers a slow winter.'));
+    const lw = M.filter(d => /-(12|01|02|03)$/.test(d.month) && !d.partial);
+    if (lw.length) { $('winter').append(el('h3', {}, 'Earlier winter months')); $('winter').append(table([{label: 'Month', get: r => ym(r.month)}, {label: 'Revenue', num: 1, get: r => whole(r.revenue)}, {label: 'Cash flow', num: 1, get: r => signed(r.cash_flow)}], lw)); }
+    return; }
+  const rev = w.reduce((a, r) => a + r.revenue, 0), mort = w.reduce((a, r) => a + r.mortgage, 0), cf = w.reduce((a, r) => a + r.cash_flow, 0);
+  $('wnote').textContent = (B.winter_live ? 'This winter so far' : 'Last winter') + ': revenue covered ' + pct(rev / mort) + ' of the mortgage. Break-even is ' + whole(B.breakeven) + '/mo.';
+  $('winter').append(table([{label: 'Month', get: r => ym(r.month)}, {label: 'Revenue', num: 1, get: r => whole(r.revenue)}, {label: 'Cash flow', num: 1, get: r => signed(r.cash_flow)}], w));
+  $('winter').append(el('p', {class: 'foot'}, 'Cash flow ' + whole(cf) + ' over ' + w.length + ' month' + (w.length > 1 ? 's' : '') + '.'));
+})();
+
+// ===================== P&L statement =====================
+(function () {
+  const pbd = r => r.noi - r.interest - r.escrow;
+  const rows = [['head', 'Revenue', r => r.revenue], ['item', 'Airbnb', r => r.Airbnb], ['item', 'VRBO', r => r.VRBO], ['item', 'Other', r => r.Other],
+    ['head', 'Operating costs', r => r.operating], ...B.lines.map(ln => ['item', ln, r => r.opex[ln]]),
+    ['total', 'Net operating income', r => r.noi, 1],
+    ['item', 'Mortgage interest (est.)', r => -r.interest], ['item', 'Property tax & insurance (escrow, est.)', r => -r.escrow],
+    ['subtotal', 'Profit before depreciation', pbd, 1], ['item', 'Depreciation (est., not cash)', r => -r.depreciation],
+    ['total', 'Taxable profit (est.)', r => r.taxable, 1],
+    ['sub', 'Cash view'], ['item', 'Principal paid (builds equity)', r => -r.principal],
+    ['total', 'Cash flow after the full mortgage', r => r.cash_flow, 1],
+    ['ratio', 'Operating costs % of revenue', r => r.revenue ? r.operating / r.revenue : null, 0, 'pct'],
+    ['ratio', 'Payouts', r => r.payouts, 0, 'n']];
+  const cols = []; const yrs = Object.keys(B.years);
+  for (const y of yrs) { M.filter(d => d.month.startsWith(y)).forEach(d => cols.push({label: monthLabel(d.month) + (d.partial ? '*' : ''), r: d, early: d.phase === 'early'}));
+    cols.push({label: y + (y === B.year ? ' YTD' : ''), r: B.years[y], yr: 1}); }
+  const t = el('table', {class: 'stmt mbm'}); const hr = el('tr'); hr.append(el('th'));
+  for (const c of cols) hr.append(el('th', {class: 'num' + (c.yr ? ' yr sep' : '') + (c.early ? ' early' : '')}, c.label));
+  t.append(el('thead')); t.tHead.append(hr); const tb = el('tbody'); t.append(tb);
+  for (const [cls, label, f, signedRow, fmt] of rows) { const tr = el('tr', {class: cls}); tr.append(el('td', {}, label));
+    if (cls === 'sub') { const td = el('td', {colspan: cols.length}); tr.append(td); tb.append(tr); continue; }
+    for (const c of cols) { const v = f(c.r); const td = el('td', {class: 'num' + (c.yr ? ' yr sep' : '') + (signedRow && v < 0 ? ' neg' : '')});
+      td.textContent = v == null ? '—' : fmt === 'pct' ? pct(v) : fmt === 'n' ? String(Math.round(v)) : Math.abs(v) < 0.5 ? '–' : whole(v); tr.append(td); }
+    tb.append(tr); }
+  $('stmt').append(t);
+  $('stmtfoot').textContent = '* this month so far.' + (B.op_start && B.op_start > B.since ? ' Grey months are before full operation (' + ym(B.op_start) + ').' : '') +
+    ' Interest/principal split from the amortization schedule; escrow = payment minus principal and interest. Operating costs are what linked accounts show: costs paid elsewhere are missing.';
+})();
+
+// ===================== costs =====================
+function drawCosts(T, label) {
+  $('cnote').textContent = label + ': ' + whole(T.operating) + ', ' + pct(T.expense_ratio) + ' of revenue.';
+  const host = $('cbars'); host.replaceChildren();
+  const items = B.lines.map(ln => [ln, T.opex[ln]]).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => b[1] - a[1]);
+  if (!items.length) { host.append(el('div', {class: 'empty'}, 'No operating costs in this period.')); return; }
+  const max = Math.max(...items.map(i => i[1])), g = el('div', {class: 'hbar'});
+  for (const [ln, v] of items) g.append(el('div', {}, ln), progress(v, max), el('div', {class: 'v'}, whole(v)));
+  host.append(g);
+}
+(function () {
+  if (!B.merchants.length) { $('payees').append(el('div', {class: 'empty'}, 'No costs in the last 12 months.')); return; }
+  $('payees').append(table([{label: 'Payee', get: r => r.merchant}, {label: 'Type', get: r => el('span', {class: 'muted'}, r.line)},
+    {label: 'Charges', num: 1, get: r => r.n}, {label: 'Total', num: 1, get: r => whole(r.amount)}], B.merchants));
+})();
+
+// ===================== taxes =====================
+(function () {
+  $('senote').textContent = B.year + ' from ' + ym(B.schedule_e_from) + ', grouped the way the IRS rental form (Schedule E) lists them. Large furniture may need to be depreciated rather than expensed.';
+  $('sched').append(table([{label: 'Line', get: r => r.line}, {label: 'Biggest items', get: r => el('span', {class: 'muted'}, r.top)}, {label: B.year, num: 1, get: r => whole(r.amount)}], B.schedule_e));
+  const Dp = B.depreciation, rev = (B.years[B.year] || {}).revenue;
+  $('sched').append(el('p', {class: 'foot'}, 'Deductions ' + whole(B.schedule_e_total) + (rev != null ? ' against ' + whole(rev) + ' of revenue this year' : '') + '. ' + (Dp
+    ? 'Depreciation assumes ' + pct(Dp.land_share) + ' of the purchase price is land plus the ' + money(Dp.improvements, true) + ' remodel, over ' + Dp.years + ' years from ' + ym(Dp.in_service) + '. A cost segregation study could move roughly ' + money(Dp.costseg_low, true) + '–' + money(Dp.costseg_high, true) + ' into early-year deductions. Ask a CPA.'
+    : 'Add the purchase price, closing costs and remodel cost to estimate depreciation, usually the largest deduction.')));
+})();
+
+// ===================== shared helpers for the decision tools =====================
+const S = B.stays, E = B.breakeven_detail, W = B.whatif, I = B.invest, A = B.alt;
+const PM = 365.25 / 12;
+const pmt = (bal, rate, n) => { const r = rate / 12; return r ? bal * r / (1 - Math.pow(1 + r, -n)) : bal / n; };
+function scenario(st) {          // one year of the business under these inputs
+  const rate = st.rate / 100, pi = pmt(W.balance, rate, W.months_left);
+  let bal = W.balance, interest = 0; for (let m = 0; m < 12; m++) { const i = bal * rate / 12; interest += i; bal -= pi - i; }
+  const revenue = st.adr * st.occ / 100 * 365.25, operating = st.op * 12, mortgage = (pi + W.escrow) * 12;
+  return {revenue, operating, mortgage, pi, interest, principal: pi * 12 - interest, escrow: W.escrow * 12,
+    cash: revenue - operating - mortgage, taxable: revenue - operating - interest - W.escrow * 12 - W.depreciation,
+    beOcc: (st.op + pi + W.escrow) / (st.adr * PM)};
+}
+const say = (host, text, val, d) => { const r = el('div', {class: 'say'}); r.append(el('span', {}, text), el('b', {}, val)); if (d) r.append(el('div', {class: 'd'}, d)); host.append(r); };
+const lastFull = () => M.filter(m => !m.partial).slice(-1)[0].month;
+const span = from => ym(from) + '–' + ym(lastFull());
+const share = I && I.owner_share ? +I.owner_share : null;
+
+// ===================== break-even =====================
+(function () {
+  const host = $('be');
+  $('benote').textContent = 'The business needs about ' + whole(E.monthly) + ' a month in payouts to cover the mortgage (' + whole(W.pi + W.escrow) + ' with tax & insurance) and running costs.';
+  if (!E.adr) { host.append(el('div', {class: 'empty'}, 'Import the bookings (fin stays import) to see this in nights and price.')); return; }
+  const op = S.periods.op || S.periods.ttm, perMo = op.nights / E.months, earned = op.stay_revenue / E.months;
+  say(host, 'At your current ' + whole(E.adr) + ' net per night, you need', E.nights.toFixed(1) + ' nights/month', 'That is ' + pct(E.occ_needed) + ' of nights booked.');
+  say(host, 'At your current ' + pct(E.occupancy) + ' occupancy, you need', whole(E.adr_needed) + ' per night', 'Net payout per booked night, after platform fees.');
+  const r = earned / E.monthly;
+  say(host, 'What you actually did, ' + span(E.from), perMo.toFixed(1) + ' nights at ' + whole(E.adr),
+    whole(earned) + '/month: ' + (r >= 1 ? pct(r - 1) + ' above' : pct(1 - r) + ' below') + ' break-even.');
+  $('befoot').textContent = 'Based on the ' + E.months + ' months since full operation' + (E.has_winter ? '.' : ', which include no winter yet. Winter nights are fewer and cheaper, so the summer has to carry the slow months.') +
+    ' Net per night = guest payout after platform fees (cleaning fees included), spread over the nights stayed.';
+})();
+
+// ===================== what if =====================
+(function () {
+  if (!E.adr || !W.balance) { $('wiftable').append(el('div', {class: 'empty'}, 'Needs bookings and mortgage details.')); return; }
+  const base = {adr: Math.round(W.adr / 5) * 5, occ: Math.round(W.occupancy * 100), op: Math.round(W.operating / 25) * 25, rate: Math.round(W.rate * 800) / 8};
+  const st = {...base}, now = scenario(base);
+  $('wifnote').textContent = 'Starts at your numbers since full operation (' + span(E.from) + '), run for a full year. Change one thing at a time to see what moves the needle.';
+  const ctl = $('wifctl');
+  const slider = (key, label, min, max, step, fmt, hint) => { const l = el('label'), v = el('b');
+    const r = el('input', {type: 'range', min, max, step, value: st[key], 'aria-label': label});
+    const show = () => v.textContent = fmt(st[key]); show(); r.addEventListener('input', () => { st[key] = +r.value; show(); draw(); });
+    l.append(document.createTextNode(label), v, r); if (hint) l.append(el('div', {class: 'hint'}, hint)); ctl.append(l); };
+  slider('adr', 'Net per booked night', 100, 1200, 5, v => '$' + v, 'Now ' + whole(W.adr));
+  slider('occ', 'Nights booked', 5, 95, 1, v => v + '% (' + Math.round(v / 100 * PM) + '/mo)', 'Now ' + pct(W.occupancy));
+  slider('op', 'Running costs per month', 0, 3000, 25, v => '$' + v.toLocaleString(), 'Now ' + whole(W.operating) + ' (excludes mortgage)');
+  slider('rate', 'Mortgage rate (refinance)', 3, 8, 0.125, v => +v.toFixed(3) + '%', 'Now ' + (W.rate * 100).toFixed(2) + '% on ' + money(W.balance, true) + ', ' + W.months_left + ' months left');
+  const d = v => el('span', {class: v >= 0 ? 'down' : 'up'}, (v >= 0 ? '+' : '') + whole(v));
+  function draw() {
+    const x = scenario(st), host = $('wiftiles'); host.replaceChildren();
+    const tile = (l, v, sub) => { const t = el('div', {class: 'tile'}); t.append(el('div', {class: 'lab'}, l), el('div', {class: 'val'}, v)); const dd = el('div', {class: 'delta'}); dd.append(...sub); t.append(dd); host.append(t); };
+    tile('Cash flow per year', whole(x.cash), [d(x.cash - now.cash), document.createTextNode(' vs now')]);
+    tile('Taxable result', whole(x.taxable), [document.createTextNode(x.taxable < 0 ? 'a loss (whole business)' : 'a profit (whole business)')]);
+    tile('Break-even occupancy', pct(x.beOcc), [document.createTextNode(Math.round(x.beOcc * PM) + ' nights a month')]);
+    const rows = [['Payouts', r => r.revenue], ['Running costs', r => -r.operating], ['Mortgage, tax & insurance', r => -r.mortgage],
+      ['Cash flow', r => r.cash, 'tot'], ['Equity built (principal)', r => r.principal], ['Taxable result (est.)', r => r.taxable]];
+    $('wiftable').replaceChildren(table([{label: 'Per year', get: r => r[0]}, {label: 'Now', num: 1, get: r => whole(r[1](now))},
+      {label: 'What-if', num: 1, get: r => el('b', {}, whole(r[1](x)))}, {label: 'Change', num: 1, get: r => { const v = r[1](x) - r[1](now); return Math.abs(v) < 1 ? '–' : d(v); }}],
+      rows.map(r => Object.assign(r, {_cls: r[2] || ''}))));
+    if (window.__altDraw) window.__altDraw();
+  }
+  window.__whatif = () => scenario(st);
+  draw();
+})();
+
+// ===================== keep or change =====================
+(function () {
+  if (!A.value || !W.balance) { $('alt').append(el('div', {class: 'empty'}, 'Needs the home value and mortgage details.')); return; }
+  const st = {mtr: A.mtr_rent || '', ltr: A.ltr_rent || '', g: 3, r: 7};
+  const inp = (key, label, step, hint) => { const l = el('label'); const i = el('input', {type: 'number', min: 0, step, value: st[key], placeholder: hint});
+    i.addEventListener('input', () => { st[key] = i.value; draw(); }); l.append(document.createTextNode(label), i); $('altin').append(l); };
+  inp('mtr', 'Furnished 30+ day rent ($/mo)', 50, 'enter'); inp('ltr', '12-month lease rent ($/mo)', 50, 'enter');
+  inp('g', 'Home value growth (%/yr)', 0.5, '3'); inp('r', 'Return if sold & invested (%/yr)', 0.5, '7');
+  $('altnote').textContent = 'One year under each choice, before income tax. Enter market rents for similar homes to fill in the middle columns; growth and return are assumptions you can change.';
+  function draw() {
+    const g = (+st.g || 0) / 100, r = (+st.r || 0) / 100, keepMort = (W.pi + W.escrow) * 12;
+    let bal = W.balance, int = 0; for (let m = 0; m < 12; m++) { const i = bal * W.rate / 12; int += i; bal -= W.pi - i; }
+    const prin = W.pi * 12 - int, grow = A.value * g, wi = window.__whatif ? window.__whatif() : null;
+    const rent = (v, vac, cost) => v ? {rev: v * (12 - vac), op: v * 12 * cost} : null;
+    const mtr = rent(+st.mtr, 1, 0.15), ltr = rent(+st.ltr, 0.5, 0.08);
+    const proceeds = A.value * (1 - A.sell_cost_pct) - A.loan;
+    const cols = [
+      {h: 'Short-term, last 12 months (actual)', k: 'str', rev: A.str_revenue, op: A.str_operating, mort: A.mortgage, prin: A.principal, grow},
+      wi ? {h: 'Short-term, your what-if', k: 'str', rev: wi.revenue, op: wi.operating, mort: wi.mortgage, prin: wi.principal, grow} : null,
+      {h: 'Furnished, 30+ day stays', k: 'mtr', rev: mtr && mtr.rev, op: mtr && mtr.op, mort: keepMort, prin, grow, need: !mtr},
+      {h: '12-month lease', k: 'ltr', rev: ltr && ltr.rev, op: ltr && ltr.op, mort: keepMort, prin, grow, need: !ltr},
+      {h: 'Sell & invest the money', k: 'sell', rev: proceeds * r, op: 0, mort: 0, prin: 0, grow: 0}].filter(Boolean);
+    for (const c of cols) { c.cash = c.need ? null : c.rev - c.op - c.mort; c.total = c.need ? null : c.cash + c.prin + c.grow; }
+    const f = (c, v) => c.need ? el('span', {class: 'muted'}, 'enter rent') : whole(v);
+    const TAX = {str: 'Yes, if both tax tests pass', mtr: 'Usually not (passive)', ltr: 'Usually not (passive)', sell: 'n/a: tax due on the gain'};
+    const TIME = {str: 'High: guests, turnovers', mtr: 'Medium', ltr: 'Low', sell: 'None'};
+    const rows = [
+      ['Payouts / rent', c => c.k === 'sell' ? whole(c.rev) + ' return' : f(c, c.rev)],
+      ['Running costs', c => f(c, -c.op)], ['Mortgage, tax & insurance', c => f(c, -c.mort)],
+      ['Cash flow', c => c.need ? f(c) : el('b', {}, whole(c.cash)), 'tot'],
+      ['Equity built (principal)', c => f(c, c.prin)], ['Home value growth', c => f(c, c.grow)],
+      ['Total per year', c => c.need ? f(c) : el('b', {}, whole(c.total)), 'tot'],
+      ...(share ? [['Each owner at ' + pct(share), c => c.need ? f(c) : whole(c.total * share)]] : []),
+      ['Can a loss offset salary?', c => el('span', {class: 'muted'}, TAX[c.k])], ['Your time', c => el('span', {class: 'muted'}, TIME[c.k])]];
+    const t = el('table', {class: 'alt'}); const hr = el('tr'); hr.append(el('th', {}, ''));
+    for (const c of cols) hr.append(el('th', {class: 'num'}, c.h)); t.append(el('thead')); t.tHead.append(hr);
+    const tb = el('tbody'); t.append(tb);
+    for (const [label, fn, cls] of rows) { const tr = el('tr', cls ? {class: cls} : {}); tr.append(el('td', {}, label));
+      for (const c of cols) { const td = el('td', {class: 'num'}); const v = fn(c); if (v instanceof Node) td.append(v); else td.textContent = v; tr.append(td); } tb.append(tr); }
+    $('alt').replaceChildren(t);
+    $('altfoot').textContent = 'Selling: estimated value ' + money(A.value, true) + ' less ' + pct(A.sell_cost_pct) + ' selling costs and the ' + money(A.loan, true) + ' loan leaves about ' + money(proceeds, true) +
+      ' before tax on the sale (capital gains, and recapture of depreciation taken; ask a CPA). The actual column covers the last 12 full months, including the basement-only winter. Assumed for rentals: furnished = 1 month empty a year and 15% of rent in running costs (you pay utilities); lease = 2 weeks empty and 8% upkeep (tenant pays utilities). Home value growth applies to every keep option; selling gives it up.';
+  }
+  window.__altDraw = draw;
+  draw();
+})();
+
+// ===================== plan & reserve =====================
+(function () {
+  const P = B.plan, now = new Date(D.generated + 'T12:00'), host = $('plan');
+  if (P.year && P.revenue) {
+    const Y = B.years[P.year] || {revenue: 0, operating: 0}, sp = S && S.periods[P.year];
+    const frac = +P.year < now.getFullYear() ? 1 : +P.year > now.getFullYear() ? 0 : (now - new Date(+P.year, 0, 1)) / 3.156e10;
+    $('planh').textContent = 'Plan for ' + P.year;
+    $('plannote').textContent = 'The dark tick is how far through the year we are: a bar short of it is behind pace.';
+    const row = (label, v, target, fmt, lowerGood) => { const box = el('div', {class: 'goal'}), r = el('div', {class: 'row'});
+      r.append(el('b', {}, label), el('span', {class: 'st'}, fmt(v) + ' of ' + fmt(target) + ' · ' + pct(v / target)));
+      box.append(r, progress(v, target, {mark: frac, cls: lowerGood ? (v > target * frac ? 'over' : '') : (v < target * frac ? 'pace' : 'done')})); host.append(box); };
+    row('Revenue', Y.revenue, +P.revenue, whole);
+    if (P.nights && sp) row('Booked nights', sp.nights, +P.nights, v => String(Math.round(v)));
+    if (P.operating) row('Running costs', Y.operating, +P.operating, whole, true);
+  } else {
+    const y = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear(), cy = String(now.getFullYear());
+    $('planh').textContent = 'Plan for ' + y;
+    $('plannote').textContent = 'No plan set yet. A starting point from this year’s numbers: tell Claude the targets (revenue, nights, running costs) and this card tracks them through the year.';
+    const T = B.years[cy] || {}, sp = S && S.periods[cy];
+    host.append(table([{label: '', get: r => r[0]}, {label: 'Break-even year', num: 1, get: r => r[1]}, {label: cy + ' so far', num: 1, get: r => r[2]}], [
+      ['Revenue (payouts)', whole(E.monthly * 12), whole(T.revenue)],
+      ['Booked nights', E.nights ? Math.round(E.nights * 12) + ' at ' + whole(E.adr) : '—', sp ? sp.nights + ' at ' + whole(sp.adr) : '—'],
+      ['Running costs', whole(W.operating * 12), whole(T.operating)]]));
+    host.append(el('p', {class: 'foot'}, 'Break-even year uses today’s mortgage and running costs and the net per night since full operation. ' + cy + ' so far includes the basement-only months and the furnishing costs.'));
+  }
+  const res = $('res'), p90 = S ? S.pace[2] : null;
+  $('resnote').textContent = 'Money to keep aside so slow months never come out of your pockets unplanned.';
+  if (I) say(res, 'Owners covered in losing months, last 12 months', whole(I.losing_months_12), 'Holding about this much carries the business through a year like the last one.');
+  if (p90) { const gap = E.monthly * 3 - p90.revenue;
+    say(res, 'Next 90 days: booked vs break-even', whole(p90.revenue) + ' / ' + whole(E.monthly * 3), gap > 0 ? whole(gap) + ' still to book, or to fund from the reserve.' : 'Already covered.'); }
+})();
+
+// ===================== guests & pricing =====================
+(function () {
+  if (!S) { $('gtiles').append(el('div', {class: 'empty'}, 'No bookings imported yet. Export the books’ Bookings tab to CSV and run: fin stays import bookings.csv')); return; }
+  const o = S.periods.op || S.periods.ttm, y0 = S.periods[S.first.slice(0, 4)], y0y = S.first.slice(0, 4), cmp = y0 && y0 !== o;
+  $('gsub').textContent = S.count + ' bookings since ' + dayLabel(S.first) + " '" + y0y.slice(2) + ', from the business books. Tiles: ' + (S.periods.op ? 'since full operation (' + span(B.op_start) + ')' : 'last 12 months') +
+    (cmp ? ', with ' + y0y + ' (basement only) for comparison' : '') + '.';
+  const was = v => cmp ? ' · ' + y0y + ': ' + v : '';
+  tiles($('gtiles'), [['Nights booked', pct(o.occupancy), o.nights + ' of ' + o.available + was(pct(y0 && y0.occupancy))],
+    ['Net per booked night', whole(o.adr), 'after platform fees' + was(whole(y0 && y0.adr))],
+    ['Per available night', whole(o.revpan), 'payouts ÷ every night' + was(whole(y0 && y0.revpan))],
+    ['Average stay', (o.avg_stay || 0).toFixed(1) + ' nights', o.stays + ' stays' + was((y0 && y0.avg_stay || 0).toFixed(1))],
+    ['Booked ahead', Math.round(o.avg_lead || 0) + ' days', 'average lead time' + was(Math.round(y0 && y0.avg_lead || 0) + ' days')],
+    ['Guest rating', o.review ? o.review.toFixed(2) + '★' : '—', o.reviews + ' ratings'],
+    ['Cancelled', String(o.cancelled), o.cancel_lost ? whole(o.cancel_lost) + ' refunded' : 'none refunded']]);
+  $('gfoot').textContent = 'A night counts as booked if any listing had a guest. Net per night spreads each stay’s payout evenly over its nights, so it differs slightly from the month the bank received it.';
+  const bars = (host, key, fmt, maxV, color) => {
+    const Wd = 640, H = 150, L = 44, R = 6, T = 8, Bt = 22, ms = S.months, n = ms.length;
+    const hi = maxV || niceMax(Math.max(...ms.map(m => m[key] || 0))), y = v => T + (H - T - Bt) * (1 - v / hi);
+    const s = svgEl('svg', {viewBox: `0 0 ${Wd} ${H}`, role: 'img', 'aria-label': key}); axisY(s, 0, hi, L, R, Wd, y, fmt);
+    const band = (Wd - L - R) / n, bw = Math.min(26, band - 4);
+    ms.forEach((m, i) => { const x = L + band * i + (band - bw) / 2, v = m[key] || 0;
+      if (v) s.append(svgEl('path', {d: colPath(x, y(0), y(v), bw), fill: css(m.listings.length === 1 && m.listings[0] === 'Basement' ? '--s4' : color), 'fill-opacity': m.when === 'past' ? 1 : .4}));
+      const hit = svgEl('rect', {x: L + band * i, y: T, width: band, height: H - T - Bt, fill: 'transparent'});
+      hover(hit, ym(m.month) + (m.when === 'future' ? ' (on the books)' : m.when === 'now' ? ' (this month, incl. booked)' : ''), [['Nights booked', m.nights + ' of ' + m.available + ' (' + pct(m.occupancy) + ')'],
+        ['Net per night', whole(m.adr)], ['Payouts for these nights', whole(m.stay_revenue)], ['Listing', m.listings.join(' + ') || '—']]); s.append(hit);
+      if (n <= 26 || i % 2 === 0) { const t = svgEl('text', {x: x + bw / 2, y: H - 6, 'text-anchor': 'middle'}); t.textContent = monthLabel(m.month); s.append(t); } });
+    host.append(s); };
+  legend($('occchart'), [['Full house (or both)', '--s1'], ['Basement only', '--s4']]);
+  bars($('occchart'), 'occupancy', v => pct(v), 1, '--s1');
+  bars($('adrchart'), 'adr', v => money(v, true), null, '--s3');
+  $('pacenote').textContent = 'Booked now for the coming days, vs what was booked a year ago for the same dates (the basement alone then).';
+  $('pace').append(table([{label: 'Next', get: r => r.days + ' days'}, {label: 'Nights', num: 1, get: r => r.nights}, {label: 'Payouts', num: 1, get: r => whole(r.revenue)},
+    {label: 'A year ago', num: 1, get: r => el('span', {class: 'muted'}, r.ly_nights + ' nights · ' + whole(r.ly_revenue))}], S.pace));
+  if (!S.upcoming.length) $('upcoming').append(el('div', {class: 'empty'}, 'Nothing booked.'));
+  else $('upcoming').append(table([{label: 'Dates', get: r => dayLabel(r.check_in) + ' – ' + dayLabel(r.check_out)}, {label: 'Listing', get: r => el('span', {class: 'muted'}, r.listing + ' · ' + r.platform)},
+    {label: 'Nights', num: 1, get: r => r.nights}, {label: 'Payout', num: 1, get: r => whole(r.payout)}, {label: 'Per night', num: 1, get: r => whole(r.adr)}], S.upcoming));
+  $('platnote').textContent = 'Stays checked in since ' + dayLabel(S.since) + " '" + S.since.slice(2, 4) + '. Payouts are already net of each platform’s fees, so per night compares what you actually keep.';
+  const cols = first => [{label: first, get: r => el('b', {}, r.name)}, {label: 'Stays', num: 1, get: r => r.stays}, {label: 'Nights', num: 1, get: r => r.nights},
+    {label: 'Payouts', num: 1, get: r => whole(r.revenue)}, {label: 'Per night', num: 1, get: r => whole(r.adr)}, {label: 'Avg stay', num: 1, get: r => r.avg_stay == null ? '—' : r.avg_stay.toFixed(1)},
+    {label: 'Booked ahead', num: 1, get: r => r.avg_lead == null ? '—' : Math.round(r.avg_lead) + 'd'}, {label: 'Cancelled', num: 1, get: r => r.cancelled ? r.cancelled + ' (' + pct(r.cancel_rate) + ')' : '0'}];
+  $('plat').append(table(cols('Platform'), S.platforms)); $('listing').append(table(cols('Listing'), S.listings));
+  const lost = S.cancels.filter(c => c.refunded).reduce((a, c) => a + c.payout, 0), kept = S.cancels.filter(c => !c.refunded).reduce((a, c) => a + c.payout, 0);
+  $('cxnote').textContent = S.cancels.length + ' cancelled bookings: ' + whole(lost) + ' refunded to guests, ' + whole(kept) + ' kept under the cancellation policy. A stricter policy keeps more of these.';
+  $('cx').append(table([{label: 'Check-in', get: r => dayLabel(r.check_in) + " '" + r.check_in.slice(2, 4)}, {label: 'Listing', get: r => el('span', {class: 'muted'}, r.listing + ' · ' + r.platform)},
+    {label: 'Booked ahead', num: 1, get: r => r.booked_on ? Math.round((Date.parse(r.check_in) - Date.parse(r.booked_on)) / 864e5) + 'd' : '—'}, {label: 'Nights', num: 1, get: r => r.nights},
+    {label: 'Payout', num: 1, get: r => whole(r.payout)}, {label: 'Outcome', get: r => el('span', {class: r.refunded ? 'no' : 'ok'}, r.refunded ? 'Refunded' : 'Kept')}], S.cancels));
+})();
+
+// ===================== investment & property =====================
+(function () {
+  if (!I) $('inv').append(el('div', {class: 'empty'}, 'Set the purchase price, closing costs, remodel cost and mortgage to see this.'));
+  else {
+    $('invnote').textContent = 'Purchase, remodel and loan from your settings; losses covered from the bank data since the first payout.';
+    const rows = [['Purchase price', I.price], ['+ Closing costs', I.closing], ['+ Remodel', I.improvements], ['− Mortgage', -I.loan],
+      ['= Owners’ money in at the start', I.equity_in, 'subtotal'], [I.cum_cash_flow <= 0 ? '+ Business losses the owners covered since opening' : '− Cash the business paid back out', -I.cum_cash_flow],
+      ['= Total cash put in', I.cash_in, 'tot'], ['Estimated equity today (value − loan)', I.equity_now], ['Gain on paper (mostly the estimated home value)', I.equity_now - I.cash_in, 'subtotal']];
+    $('inv').append(table([{label: '', get: r => r[0]}, {label: '', num: 1, get: r => r[2] ? el('b', {}, whole(r[1])) : whole(r[1])}], rows.map(r => Object.assign(r, {_cls: r[2] || ''}))));
+    const t = el('div', {class: 'tiles'}); t.style.marginTop = '14px'; $('inv').append(t);
+    tiles(t, [['Cash return, last 12 months', (I.cash_on_cash * 100).toFixed(1) + '%', 'cash flow ÷ cash put in'],
+      ['Including equity built', (I.return_ex_appreciation * 100).toFixed(1) + '%', '+ principal paid, no appreciation'],
+      ...(share ? [['Each owner at ' + pct(share), money(I.cash_in * share, true), 'of the cash put in, if split evenly']] : [])]);
+    $('invfoot').textContent = 'The down payment and remodel were paid before the bank history starts, so they come from your settings. Who actually paid what between the owners is in the books’ Owners tab. For scale: the same cash at 4% in savings would earn about ' + money(I.cash_in * 0.04, true) + ' a year.';
+  }
+  const P = B.property, T = B.ttm;
+  if (!P) { $('ptiles').append(el('div', {class: 'empty'}, 'Set the home value and mortgage details to see the property’s numbers.')); return; }
+  $('pnote').textContent = 'Estimated value: appraisal moved by the ZIP’s home value index (latest ' + P.as_of + ').';
+  tiles($('ptiles'), [['Estimated value', money(P.value, true), 'bought for ' + money(P.purchase, true)], ['Mortgage balance', money(P.loan, true), 'P&I ' + whole(P.pi) + '/mo'],
+    ['Equity', money(P.equity, true), 'loan-to-value ' + pct(P.ltv)], ['Gross yield', (T.revenue / P.value * 100).toFixed(1) + '%', 'last 12 months’ payouts ÷ value'],
+    ['Cap rate', (T.noi / P.value * 100).toFixed(1) + '%', 'last 12 months’ NOI ÷ value']]);
+  $('pfoot').textContent = 'Cap rate ignores the mortgage, so it compares the property with other investments. A better value estimate (county assessor, a broker opinion) sharpens every number here.';
+})();
+
+// ===================== tax tests =====================
+(function () {
+  const Tx = B.tax, y = B.year, u = (Tx.use || {})[y], host = $('taxtests'), IC = {alert: '!', warn: '!', info: 'i', good: '✓'};
+  const item = (lvl, title, d) => { const li = el('li'); li.append(el('span', {class: 'ic ' + lvl}, IC[lvl])); const b = el('div'); b.append(el('b', {}, title), el('div', {class: 'd'}, d)); li.append(b); host.append(li); };
+  if (u) item(u.avg <= 7 ? 'good' : 'alert', 'Average stay ' + u.avg + ' nights in ' + y + (u.avg <= 7 ? ': passes' : ': fails'),
+    'Must be 7 nights or less. ' + u.stays + ' stays, ' + u.nights + ' nights (booked ones included); ' + u.over_7 + ' stay' + (u.over_7 === 1 ? '' : 's') + ' longer than 7 nights.');
+  else item('info', 'Average stay: no bookings imported', 'Import the bookings to check the 7-night test.');
+  const h = Tx.hours;
+  if (h == null) item('warn', 'Hours worked: not tracked yet', 'Usually you need 100+ hours and more than anyone else, including cleaners (or 500+ hours). Keep a simple log (guest messages, turnovers, repairs) and tell Claude the total.');
+  else item(h >= 500 ? 'good' : h >= 100 ? 'info' : 'warn', h + ' hours logged this year', h >= 500 ? 'Passes the 500-hour test.' : h >= 100 ? 'Passes only if no one else (for example a cleaner) spent more hours.' : 'Under 100 hours: the loss is likely passive.');
+  const Ty = B.years[y], sh = share || 1;
+  if (Ty && Ty.taxable < 0) { const yours = -Ty.taxable * sh, r = Tx.marginal;
+    item('info', 'Worth about ' + (r ? whole(yours * r) : whole(yours * 0.24) + '–' + whole(yours * 0.35)) + ' less federal tax for you',
+      'Your ' + (sh < 1 ? pct(sh) + ' share of the ' : '') + whole(-Ty.taxable) + ' estimated loss so far' + (r ? ' at your ' + pct(r) + ' rate.' : ', at the 24–35% brackets. Tell Claude your marginal rate for one number.') + ' If a test fails, the loss carries forward instead.'); }
+  else if (Ty) item('info', 'No loss so far in ' + y, 'Estimated taxable profit ' + whole(Ty.taxable) + '.');
+  const Dp = B.depreciation;
+  $('taxfoot').textContent = 'Estimates, for the year so far. Depreciation here starts ' + (Dp ? ym(Dp.in_service) : 'when set') + ' (full operation); starting it at the first basement guest in June 2025 instead, with only the basement’s share for 2025, gives a bigger deduction. Which date applies, plus personal use of the home, is a question for your CPA before filing.';
+})();
+
+// ===================== data checks =====================
+(function () {
+  const X = B.match, host = $('chk');
+  if (!S || !X || X.exact == null) { host.append(el('div', {class: 'empty'}, 'Import the bookings to check them against bank payouts.')); return; }
+  tiles($('chtiles'), [['Bookings in the books', String(S.count), S.upcoming.length + ' upcoming or in progress'],
+    ['Matched exactly', String(X.exact), 'one payout = one booking'], ['Matched in pieces', String(X.split.length + X.combined.length), 'split or combined payouts'],
+    ['Paid a different amount', String(X.diff.length), X.diff.length ? whole(X.diff_total) + ' vs the books' : 'none'],
+    ['Payouts with no booking', String(X.extra.length), X.extra.length ? whole(X.extra_total) : 'none'],
+    ['Stays with no payout', String(X.unpaid.length), X.unpaid.length ? whole(X.unpaid_total) : 'none'],
+    ['Nights booked twice', String(S.overlaps.length), S.overlaps.length ? 'two stays, same night' : 'none']]);
+  const sect = (title, what, cols, rows) => { if (!rows.length) return; host.append(el('h3', {}, title), el('p', {class: 'note'}, what)); const d = el('div', {class: 'scroll'}); d.append(table(cols, rows)); host.append(d); };
+  sect('Paid a different amount than the books say', 'Usually a partial refund, a discount or a fee. Correct the payout in the Bookings tab so nights and prices are exact.',
+    [{label: 'Check-in', get: r => r.check_in}, {label: 'Listing', get: r => r.listing + ' · ' + r.platform}, {label: 'Books', num: 1, get: r => money(r.booked)},
+     {label: 'Bank', num: 1, get: r => money(r.received) + ' on ' + r.date}, {label: 'Difference', num: 1, get: r => signed(r.diff)}], X.diff);
+  sect('Payouts with no booking', 'Often resolution-center or damage payments, or a stay missing from the books. Add the stay, or a note, in the Bookings tab.',
+    [{label: 'Date', get: r => r.date}, {label: 'Platform', get: r => r.platform}, {label: 'Amount', num: 1, get: r => money(r.amount)}], X.extra);
+  sect('Stays with no payout (checked in over 2 weeks ago)', 'Check the platform’s payout history: a missing deposit, or a payout into an account that isn’t linked.',
+    [{label: 'Check-in', get: r => r.check_in}, {label: 'Listing', get: r => r.listing + ' · ' + r.platform}, {label: 'Payout', num: 1, get: r => money(r.payout)}], X.unpaid);
+  if (S.overlaps.length) host.append(el('h3', {}, 'Nights booked twice'), el('p', {class: 'note'}, 'Two stays in the books cover the same night: ' + S.overlaps.join(', ') + '. One of the dates is probably mistyped.'));
+  if (X.split.length || X.combined.length) host.append(el('p', {class: 'foot'}, 'Matched in pieces: ' + [...X.split.map(s => 'the stay of ' + s.check_in + ' was paid in ' + s.deposits.length + ' deposits'), ...X.combined.map(c => 'the ' + c.date + ' deposit covered ' + c.stays.length + ' stays')].join('; ') + '.'));
+  host.append(el('p', {class: 'foot'}, 'Bookings come from the business books (imported with fin stays import); payouts from the bank. After updating the Bookings tab, re-import so these checks and the Guests & pricing numbers stay exact.'));
+})();
+}
+</script>
+</body></html>

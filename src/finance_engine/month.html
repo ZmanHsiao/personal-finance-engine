@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>This month</title>
+<style>
+/*__BASE_CSS__*/
+header a.back{color:var(--text-secondary);text-decoration:none;font-size:13px}
+header a.back:hover{color:var(--text-primary)}
+nav a.page{margin-left:auto;color:var(--s1);font-weight:600;border:1px solid var(--s1)}
+nav a.page:hover,nav a.page:focus{background:var(--s1);color:#fff}
+.verdict{font-size:19px;line-height:1.45;font-weight:500;max-width:62em;margin:0 0 18px}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.score>div{border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.score .lab{font-size:12.5px;color:var(--text-secondary)}
+.score .val{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.score .d{font-size:12px;color:var(--text-secondary)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.chip.good{color:var(--up-good);border:1px solid var(--up-good)}
+.chip.watch{color:var(--text-primary);border:1px solid var(--warning)}
+.chip.behind{color:var(--down-bad);border:1px solid var(--down-bad)}
+ol.todo{list-style:none;margin:0;padding:0;counter-reset:n}
+ol.todo li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--grid)}
+ol.todo li:last-child{border-bottom:none}
+ol.todo .ic{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+ol.todo b{font-weight:600;font-size:14.5px}ol.todo .d{color:var(--text-secondary);font-size:12.5px;margin-top:2px}
+.fc td.num{white-space:nowrap}.fc tr.grp td{font-weight:600;padding-top:12px}
+.fc tr.it td:first-child{padding-left:18px;color:var(--text-secondary)}
+.fc td.dev{font-weight:700}
+.goal{padding:10px 0;border-bottom:1px solid var(--grid)}.goal:last-child{border-bottom:none}
+.goal .top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;margin-bottom:6px}
+.goal .top b{font-variant-numeric:tabular-nums}
+.goal .d{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.buds{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:4px 36px}
+.brow{padding:10px 0;border-bottom:1px solid var(--grid)}
+.brow .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px}
+.brow .name{font-weight:600;font-size:14px}
+.brow .amt{font-variant-numeric:tabular-nums;font-size:14px}.brow .amt span{color:var(--text-secondary);font-size:12.5px}
+.brow .say{font-size:12.5px;margin-top:6px;color:var(--text-secondary)}
+.brow .say b{font-weight:600}.brow .say b.bad{color:var(--down-bad)}.brow .say b.ok{color:var(--up-good)}
+.brow .track{height:12px;border-radius:6px}
+.hero2{display:grid;grid-template-columns:auto 1fr;gap:10px 40px;align-items:end;margin-bottom:8px}
+.hero2 .lab{font-size:13px;color:var(--text-secondary)}
+.hero2 .huge{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.hero2 .huge span{font-size:22px;color:var(--text-secondary);font-weight:500}
+.hero2 .left{font-size:15px;margin-top:6px}.hero2 .left b{font-size:20px;font-variant-numeric:tabular-nums}
+.hero2 .bigbar{grid-column:1/-1}.hero2 .bigbar .track{height:18px;border-radius:9px}
+@media (max-width:700px){.hero2{grid-template-columns:1fr}}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<header><div><a class="back" href="dashboard.html">← Money dashboard</a><h1 id="title">This month</h1><div class="sub" id="asof"></div></div></header>
+<nav aria-label="Sections"><a href="#budgets">Budgets</a><a href="#score">Scorecard</a><a href="#todo">What to do</a><a href="#forecast">Forecast</a>
+  <a href="#spend">Spending</a><a href="#goals">Goals</a><a href="#history">History</a>
+  <a class="page" id="rentallink" href="rental.html">Rental business →</a></nav>
+
+<div class="grid">
+  <section class="card span-12" id="budgets"><div class="hero2" id="budhero"></div>
+    <h3>Every month</h3><div class="buds" id="bud"></div>
+    <h3>This year <span class="muted" style="font-weight:400">· bigger, rarer spending, budgeted for the whole year</span></h3><div class="buds" id="budy"></div>
+    <p class="note" id="budplan" style="margin-top:14px"></p><p class="foot" id="budfoot"></p></section>
+</div>
+
+<div class="part" id="score">Scorecard</div><div class="sub">Your bigger targets, and where the whole month is heading.</div>
+<div class="grid">
+  <section class="card span-12"><p class="verdict" id="verdict"></p><div class="score" id="scorecards"></div></section>
+</div>
+
+<div class="part" id="todo">What to do</div><div class="sub">The moves that keep this month, and the plan, on track.</div>
+<div class="grid">
+  <section class="card span-5"><h2>This month’s moves</h2><p class="note">Most important first.</p><ol class="todo" id="todolist"></ol></section>
+  <section class="card span-7" id="forecast"><h2>Month-end forecast</h2><p class="note" id="fcnote"></p><div id="fc"></div><p class="foot" id="fcfoot"></p></section>
+</div>
+
+<div class="part" id="spend">Spending</div><div class="sub">What’s coming, and what stood out.</div>
+<div class="grid">
+  <section class="card span-12"><h2>Worth a look</h2><p class="note">Things to check or act on, this month.</p><ul class="ins" id="ins"></ul></section>
+  <section class="card span-5"><h2>Bills still due this month</h2><p class="note">Recurring charges expected before the month ends.</p><div id="bills"></div></section>
+  <section class="card span-7"><h2>This month’s spending</h2><p class="note" id="txnote"></p>
+    <div class="pick" style="margin-top:0"><label for="txcat">Category</label><select id="txcat"></select></div><div class="scroll" id="txns" style="max-height:520px"></div></section>
+</div>
+
+<div class="part" id="goals">Goals</div><div class="sub">How months like this one add up.</div>
+<div class="grid">
+  <section class="card span-7"><h2>Saving vs target, month by month</h2><p class="note" id="savnote"></p>
+    <div class="tiles" id="savtiles" style="margin-bottom:12px"></div><div id="savchart"></div></section>
+  <section class="card span-5"><h2>The long run</h2><p class="note">When your saving pace gets you to financial independence.</p><div id="lr"></div></section>
+</div>
+
+<div class="part" id="history">History</div><div class="sub">This month as a business next to your 12-month average. Pick an earlier month to compare.</div>
+<div class="grid">
+  <section class="card span-12"><h2>Household income statement</h2><p class="note">Your household run like a business: everything earned minus everything spent (housing, loan interest, any rental and shared-cost settle-ups included), then where the profit went. Cash basis; 401(k) and RSUs come out before your paycheck and aren’t shown.</p>
+    <div class="flow"><div><div class="pick"><label for="stmtm">Month</label><select id="stmtm"></select></div><div id="stmt"></div></div>
+      <div><h3>Month by month</h3><div class="scroll" id="flowm"></div><ul class="checks" id="flowchecks"></ul></div></div></section>
+</div>
+</div><div id="tip" role="status"></div></div>
+<script>
+const D = __DATA__;
+//__BASE_JS__
+const M = D.month_check;
+if (!D.has_rental) $('rentallink').style.display = 'none';
+const sign = v => (v < 0 ? '-' : '') + whole(Math.abs(v));
+
+// ===================== scorecard =====================
+(function () {
+  const name = new Date(M.month + '-01T12:00').toLocaleString(undefined, {month: 'long'});
+  $('title').textContent = name + ' so far';
+  $('asof').textContent = 'Day ' + M.day + ' of ' + M.days + ' · bank data through ' + dayLabel(M.through) + (M.payday ? ' · next paycheck ' + dayLabel(M.payday) : '');
+  $('verdict').textContent = M.headline;
+  const word = {good: 'On track', watch: 'Watch', behind: 'Behind'};
+  for (const s of M.score) {
+    const c = el('div'); const lab = el('div', {class: 'lab'}, s.name); lab.append(el('span', {class: 'chip ' + s.status}, word[s.status]));
+    c.append(lab, el('div', {class: 'val'}, s.value), el('div', {class: 'd'}, s.note)); $('scorecards').append(c); }
+})();
+
+// ===================== what to do =====================
+(function () {
+  const sym = {alert: '!', warn: '!', info: 'i', good: '✓'};
+  for (const t of M.todo) { const li = el('li'); li.append(el('span', {class: 'ic ' + t.tone, 'aria-label': t.tone}, sym[t.tone] || 'i'));
+    const d = el('div'); d.append(el('b', {}, t.title), el('div', {class: 'd'}, t.detail)); li.append(d); $('todolist').append(li); }
+  if (!M.todo.length) $('todolist').append(el('li', {}, 'Nothing to do: everything is on plan.'));
+})();
+
+// ===================== forecast =====================
+(function () {
+  $('fcnote').textContent = 'What has happened so far, what is still expected at your usual amounts' + (M.pay_due ? ' (including the paycheck on ' + dayLabel(M.payday) + ')' : '') + ', and where that lands.';
+  const t = el('table', {class: 'fc'}), hr = el('tr');
+  for (const h of ['', 'So far', 'Still to come', 'Forecast', 'Usual month']) hr.append(el('th', {class: h ? 'num' : ''}, h));
+  const th = el('thead'); th.append(hr); t.append(th); const tb = el('tbody'); t.append(tb);
+  const row = (cls, label, v, dev) => { const tr = el('tr', {class: cls}); tr.append(el('td', {}, label));
+    for (const k of ['so_far', 'rest', 'forecast', 'usual']) tr.append(el('td', {class: 'num' + (k === 'forecast' && dev ? ' dev up' : '') + (k === 'usual' || k === 'rest' ? ' muted' : '')}, v[k] ? whole(v[k]) : '—'));
+    tb.append(tr); };
+  const names = {revenue: 'Revenue', fixed: 'Fixed costs', variable: 'Variable costs'};
+  for (const g of ['revenue', 'fixed', 'variable']) {
+    row('grp', names[g], M.groups[g]);
+    for (const l of M.lines.filter(x => x.group === g)) row('it', l.line, l, l.regular && l.forecast - l.usual < -300); }
+  const eq = el('tr', {class: 'eq'}); eq.append(el('td', {}, 'Profit'));
+  for (const k of ['so_far', 'rest', 'forecast', 'usual']) eq.append(el('td', {class: 'num' + (M.profit[k] < 0 ? ' up' : '')}, whole(M.profit[k])));
+  tb.append(eq); const w = el('div', {class: 'scroll'}); w.append(t); $('fc').append(w);
+  $('fcfoot').textContent = 'Bold red = more than $300 worse than usual. Cash after card balances: ' + whole(M.cash_now) + ' now, ' + whole(M.cash_end) +
+    ' forecast at month end, before any transfer to the brokerage. Same household view as the income statement below.';
+})();
+
+// ===================== the long run =====================
+(function () {
+  const F = M.fi, host = $('lr');
+  const goal = (name, cur, target, d) => { const g = el('div', {class: 'goal'}), top = el('div', {class: 'top'});
+    top.append(el('span', {}, name), el('b', {}, money(cur, true) + ' of ' + money(target, true)));
+    g.append(top, progress(cur, target), el('div', {class: 'd'}, d)); host.append(g); };
+  goal('Financial independence', F.current, F.target, 'At your 12-month pace (' + whole(M.avg_saved) + '/mo) you get there around ' + (M.fi_year_pace || 'never') +
+    '; at your ' + whole(M.target) + ' target, around ' + (M.fi_year_plan || 'never') + '. Assumes 6% a year after inflation; 401(k) and RSUs from your pay come on top, so it’s conservative.');
+})();
+
+// ===================== moved from the dashboard =====================
+// savings plan
+(function () {
+  const V = D.saver; const p = V.this_month / V.target;
+  $('savnote').textContent = 'Money moved from your bank into investments or savings, vs your target of ' + money(V.target) + '/month.';
+  tiles($('savtiles'), [['This month', money(V.this_month), p >= 1 ? 'Target met' : money(V.target - V.this_month) + ' still to move'],
+    ['Streak', V.streak + ' month' + (V.streak === 1 ? '' : 's'), 'in a row at or above target'],
+    ['Last 12 months', V.hit_12m + ' of 12', 'months hit the target · avg ' + money(V.avg_12m, true)],
+    [new Date().getFullYear() + ' so far', money(V.ytd, true), 'vs ' + money(V.ytd_target, true) + ' target to date']]);
+  const data = V.months; const W = 640, H = 200, L = 44, R = 8, T = 10, B = 24;
+  const [lo, hi] = range([V.target, ...data.map(d => d.saved)]);
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)); const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Money saved per month vs target'});
+  axisY(s, lo, hi, L, R, W, y);
+  const band = (W - L - R) / data.length, bw = Math.min(26, band - 8);
+  data.forEach((d, i) => { const x = L + band * i + (band - bw) / 2; const met = d.saved >= V.target;
+    const p = svgEl('path', {d: colPath(x, y(0), y(Math.max(0, d.saved)), bw), fill: css(met ? '--s1' : '--axis')}); if (d.month === CUR) p.setAttribute('fill-opacity', '.45'); s.append(p);
+    const hit = svgEl('rect', {x: L + band * i, y: T, width: band, height: H - T - B, fill: 'transparent'});
+    hover(hit, monthLabel(d.month) + ' ' + d.month.slice(0, 4) + (d.month === CUR ? ' (so far)' : ''), [['Saved', money(d.saved), css(met ? '--s1' : '--axis')], ['Target', money(V.target)], [met ? 'Met' : 'Short by', met ? '✓' : money(V.target - d.saved)]]); s.append(hit);
+    const t = svgEl('text', {x: x + bw / 2, y: H - 8, 'text-anchor': 'middle'}); t.textContent = monthLabel(d.month); s.append(t); });
+  s.append(svgEl('line', {x1: L, x2: W - R, y1: y(V.target), y2: y(V.target), stroke: css('--text-primary'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5, opacity: .6}));
+  $('savchart').append(s);
+  $('savchart').append(el('p', {class: 'foot'}, 'Dashed line = target. Blue = met, gray = short. Doesn’t include 401(k), RSU or HSA contributions, which come out before your paycheck.'));
+})();
+
+// household income statement
+(function () {
+  const F = D.flow, S = F.statement;
+  const fmt = (r, v) => v == null ? '—' : r.kind === 'ratio' ? Math.round(v * 100) + '%' : whole(v);
+  const sel = $('stmtm'), full = S.months.filter(m => m !== S.current);
+  [...S.months].reverse().forEach(m => sel.append(el('option', {value: m}, monthLabel(m) + ' ' + m.slice(0, 4) + (m === S.current ? ' (so far)' : ''))));
+  sel.value = S.current;
+  const draw = () => {
+    const m = sel.value, box = $('stmt'); box.textContent = '';
+    const t = el('table', {class: 'wf stmt'}), th = el('thead'), hr = el('tr');
+    hr.append(el('th', {}, ''), el('th', {class: 'num'}, monthLabel(m) + (m === S.current ? ' so far' : '')), el('th', {class: 'num'}, '12-mo avg'), el('th', {class: 'num'}, '12-mo total'));
+    th.append(hr); t.append(th); const tb = el('tbody'); t.append(tb);
+    for (const r of S.rows) {
+      const v = r.v ? r.v[m] : null;
+      if (r.kind === 'item' && !v && !r.avg) continue;
+      const tr = el('tr', {class: r.kind === 'profit' ? 'eq' : r.kind});
+      if (r.kind === 'head' || r.kind === 'sub') { tr.append(el('td', {colspan: 4}, r.line)); tb.append(tr); continue; }
+      const regular = full.filter(x => Math.abs(r.v[x] || 0) >= 1).length >= 8, inExp = S.rows.indexOf(r) < S.rows.findIndex(x => x.kind === 'profit') && r.avg < 0;
+      const off = r.kind === 'item' && inExp && regular && v != null && Math.abs(v - r.avg) > Math.max(150, 0.3 * Math.abs(r.avg));
+      tr.append(el('td', {}, r.line), el('td', {class: 'num' + (r.kind === 'profit' && v < 0 ? ' up' : '') + (off ? ' off' : '')}, fmt(r, v)),
+                el('td', {class: 'num muted'}, fmt(r, r.avg)),
+                el('td', {class: 'num muted'}, r.kind === 'ratio' ? fmt(r, r.avg) : fmt(r, r.avg == null ? null : r.avg * full.length)));
+      tb.append(tr); }
+    box.append(t, el('p', {class: 'foot'}, '● = a regular expense more than 30% away from its 12-month average.'));
+  };
+  sel.addEventListener('change', draw); draw();
+  const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
+  $('flowm').append(table([{label: 'Month', get: r => monthLabel(r.month) + (monthLabel(r.month).includes("'") ? '' : " '" + r.month.slice(2, 4))},
+    {label: 'Profit', num: 1, get: r => el('b', {}, whole(r.profit))},
+    {label: '→ Brokerage', num: 1, get: r => r.brokerage ? whole(r.brokerage) : '—'},
+    {label: '→ Home equity', num: 1, get: r => whole(r.equity)},
+    {label: '→ Other out', num: 1, get: r => r.other_out ? whole(r.other_out) : '—'},
+    {label: '→ Cash after cards', num: 1, get: r => whole(r.cash)},
+    {label: 'Put to work', num: 1, get: r => pct(r.put_to_work)}], F.monthly));
+  F.checks.forEach(c => $('flowchecks').append(el('li', {}, c)));
+})();
+
+// budgets at a glance
+(function () {
+  const rows = [...D.budgets], yr = [...D.budgets_yearly];
+  if (!rows.length && !yr.length) { $('bud').append(el('div', {class: 'empty'}, 'No budgets yet. Try: uv run fin budget Dining 800')); return; }
+  const daysLeft = M.days - M.day + 1, rank = {over: 0, on_pace_to_exceed: 1, near: 1, ok: 2};
+  rows.sort((a, b) => (a.category === 'Misc') - (b.category === 'Misc') || rank[a.status] - rank[b.status] || b.pct_used - a.pct_used);
+  const lim = rows.reduce((a, r) => a + r.monthly_limit, 0), spent = rows.reduce((a, r) => a + Math.max(0, r.spent), 0);
+  const left = lim - spent, over = rows.filter(r => r.status === 'over'), overBy = over.reduce((a, r) => a - r.remaining, 0);
+  const elapsed = M.day / M.days, ahead = spent / lim > elapsed + 0.03;
+  // the headline: spent of allowed, and what's left per day
+  const h = $('budhero'), name = new Date(M.month + '-01T12:00').toLocaleString(undefined, {month: 'long'});
+  const a1 = el('div'); a1.append(el('div', {class: 'lab'}, name + ' spending vs budget'));
+  const big = el('div', {class: 'huge'}, whole(spent) + ' '); big.append(el('span', {}, 'of ' + whole(lim))); a1.append(big);
+  const a2 = el('div'), l = el('div', {class: 'left'});
+  if (left >= 0) { l.append(el('b', {class: ''}, whole(left / daysLeft) + ' a day'), document.createTextNode('  ·  ' + whole(left) + ' left for the ' + daysLeft + ' days to go')); }
+  else { l.append(el('b', {class: 'up'}, whole(-left) + ' over'), document.createTextNode(' for the month, with ' + daysLeft + ' days to go')); }
+  a2.append(el('div', {class: 'lab'}, Math.round(spent / lim * 100) + '% of the budget used, ' + Math.round(elapsed * 100) + '% of the month gone: ' + (ahead ? 'spending ahead of pace' : 'on pace')), l);
+  if (over.length) a2.append(el('div', {class: 'lab', style: 'margin-top:4px'}, over.length + ' categor' + (over.length === 1 ? 'y is' : 'ies are') + ' already over by ' + whole(overBy) + ' in total; the per-day figure counts that against what’s left.'));
+  const bb = el('div', {class: 'bigbar'}); bb.append(progress(spent, lim, {mark: elapsed, cls: left < 0 ? 'over' : ahead ? 'pace' : ''}));
+  h.append(a1, a2, bb);
+  // one row per budget
+  const chip = {over: ['behind', 'Over'], on_pace_to_exceed: ['watch', 'Ahead of pace'], near: ['watch', 'Near limit'], ok: ['good', 'On track']};
+  const row = (host, r, limit, mark, say, tipRows) => {
+    const b = el('div', {class: 'brow'}), top = el('div', {class: 'top'}), nm = el('span', {class: 'name'}, r.category === 'Misc' ? 'Misc (everything else)' : r.category);
+    nm.append(el('span', {class: 'chip ' + chip[r.status][0]}, chip[r.status][1]));
+    const amt = el('span', {class: 'amt'}, whole(r.spent) + ' '); amt.append(el('span', {}, 'of ' + whole(limit)));
+    top.append(nm, amt);
+    const bar = progress(Math.max(0, r.spent), limit, {mark, cls: r.status === 'over' ? 'over' : r.status === 'ok' ? '' : 'pace'});
+    hover(bar, r.category, tipRows); b.append(top, bar, say); host.append(b); };
+  for (const r of rows) {
+    const say = el('div', {class: 'say'});
+    if (r.status === 'over') say.append(el('b', {class: 'bad'}, whole(-r.remaining) + ' over'), document.createTextNode(' · hold off until next month'));
+    else if (r.status === 'on_pace_to_exceed') say.append(el('b', {class: 'bad'}, whole(r.remaining) + ' left'), document.createTextNode(' · on pace for ' + whole(r.projected_month_end) + '; keep it under ' + whole(r.remaining / daysLeft) + ' a day'));
+    else say.append(el('b', {class: 'ok'}, whole(r.remaining) + ' left'), document.createTextNode(' · about ' + whole(r.remaining / daysLeft) + ' a day'));
+    row($('bud'), r, r.monthly_limit, r.pct_of_month_elapsed, say, [['Spent', money(r.spent)], ['Budget', money(r.monthly_limit)], ['On pace for', money(r.projected_month_end)], ['Left', money(r.remaining)]]); }
+  if (!yr.length) $('budy').append(el('div', {class: 'empty'}, 'None yet. Try: uv run fin budget Travel 5000 --yearly'));
+  for (const r of yr) {
+    const say = el('div', {class: 'say'});
+    if (r.status === 'over') say.append(el('b', {class: 'bad'}, whole(-r.remaining) + ' over for ' + M.month.slice(0, 4)));
+    else say.append(el('b', {class: r.status === 'ok' ? 'ok' : 'bad'}, whole(r.remaining) + ' left for ' + M.month.slice(0, 4)));
+    say.append(document.createTextNode(r.spent_this_month ? ' · ' + whole(r.spent_this_month) + ' this month' : ' · nothing this month'));
+    row($('budy'), r, r.yearly_limit, r.pct_of_year_elapsed, say, [['Spent this year', money(r.spent)], ['This month', money(r.spent_this_month)], ['Year budget', money(r.yearly_limit)], ['Left', money(r.remaining)]]); }
+  $('budfoot').textContent = 'Bars show spent of each budget; the dark tick is how far through the month (or year) we are. Misc covers lifestyle spending in categories without a budget of their own (gifts, personal care, fitness, Venmo, electronics…). Yearly budgets aren’t in the monthly total.';
+  const P = M.plan; $('budplan').textContent = 'Kept to, these budgets leave a typical month ' + whole(P.saves) + ' to save: ' +
+    (P.spare >= 0 ? whole(P.spare) + ' more than your ' + whole(P.target) + ' goal. The yearly budgets could total up to ' + whole(P.yearly_room) + ' (now ' + whole(P.yearly) + ') and still meet it.'
+                  : whole(-P.spare) + ' short of your ' + whole(P.target) + ' goal. ' + (P.yearly_room > 0
+                      ? 'Bringing the yearly budgets down to about ' + whole(P.yearly_room) + ' in all (now ' + whole(P.yearly) + ') would close it.'
+                      : 'Even with no yearly budgets it would be ' + whole(P.short_without_yearly) + ' short, so the gap is in costs outside these budgets, or the goal.'))
+    + ' Typical month = your 12-month average profit without tax refunds, with budgeted spending at its budget (yearly ones ÷ 12).';
+})();
+
+// worth a look
+(function () {
+  const sym = {alert: '!', warn: '!', info: 'i', good: '✓'};
+  if (!D.insights.length) $('ins').append(el('li', {}, 'Nothing unusual.'));
+  for (const f of D.insights) { const li = el('li'); li.append(el('span', {class: 'ic ' + f.severity, 'aria-label': f.severity}, sym[f.severity] || 'i'));
+    const t = el('div'); t.append(el('b', {}, f.title), el('div', {class: 'd'}, f.detail)); li.append(t); $('ins').append(li); }
+})();
+
+// bills still due this month
+(function () {
+  const end = M.month + '-' + String(M.days).padStart(2, '0');
+  const rows = D.bills.filter(r => r.next_expected && r.next_expected >= D.generated && r.next_expected <= end && r.last_date < r.next_expected);
+  if (!rows.length) { $('bills').append(el('div', {class: 'empty'}, 'Nothing else due this month.')); return; }
+  $('bills').append(table([{label: 'Due', get: r => dayLabel(r.next_expected)},
+    {label: 'Bill', get: r => { const s = el('span', {}, r.merchant + ' '); if (r.book === 'rental') s.append(el('span', {class: 'pill'}, 'rental')); return s; }},
+    {label: 'Amount', num: 1, get: r => money(r.last_amount)},
+    {label: '', num: 1, get: r => r.price_change ? el('span', {class: 'up'}, '▲ ' + money(r.price_change)) : ''}], rows));
+  $('bills').append(el('p', {class: 'foot'}, whole(rows.reduce((a, r) => a + r.last_amount, 0)) + ' still to pay. Already counted in the forecast.'));
+})();
+
+// this month's transactions
+(function () {
+  const all = D.txns, sel = $('txcat');
+  const cats = [...new Set(all.map(r => r.category))].sort();
+  sel.append(el('option', {value: ''}, 'All (' + all.length + ')'));
+  for (const c of cats) sel.append(el('option', {value: c}, c + ' (' + all.filter(r => r.category === c).length + ')'));
+  const draw = () => {
+    const rows = sel.value ? all.filter(r => r.category === sel.value) : all, host = $('txns'); host.textContent = '';
+    const tot = rows.reduce((a, r) => a + r.spend, 0);
+    $('txnote').textContent = 'Every purchase and bill since ' + dayLabel(M.month + '-01') + ', newest first: ' + rows.length + ' items, ' + whole(tot) + '. Refunds show as negative.';
+    if (!rows.length) { host.append(el('div', {class: 'empty'}, 'Nothing yet.')); return; }
+    host.append(table([{label: 'Date', get: r => dayLabel(r.date)},
+      {label: 'Merchant', get: r => { const s = el('span', {}, r.merchant + ' '); if (r.scope === 'rental') s.append(el('span', {class: 'pill'}, 'rental')); if (r.is_pending) s.append(el('span', {class: 'pill'}, 'pending')); return s; }},
+      {label: 'Category', get: r => el('span', {class: 'pill'}, r.category)}, {label: 'Amount', num: 1, get: r => money(r.spend)}], rows));
+  };
+  sel.addEventListener('change', draw); draw();
+})();
+
+</script>
+</body></html>
