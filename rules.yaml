@@ -1,0 +1,146 @@
+# Categorization rules. Edit freely (or ask Claude to add rules via the MCP `categorize` tool).
+# Order of precedence: manual overrides > rules (first match wins) > provider category map > Uncategorized.
+# After editing, run:  uv run fin categorize
+
+# Category -> group. Groups drive the views:
+#   Essential / Lifestyle / Financial  -> counted as spend
+#   Income                             -> counted as income
+#   Excluded                           -> ignored (moves between your own accounts; Remodel = money
+#                                         turned into the house, which is capital, not spending)
+categories:
+  Essential: [Housing, Utilities, Groceries, Transportation, Auto, Insurance, Health, Childcare, Education, Pets,
+              Household Share]   # settle-ups with a partner for shared bills (rules live in rules.local.yaml)
+  Lifestyle: [Dining, Coffee, Bars & Alcohol, Shopping, Entertainment, Subscriptions, Travel, Personal Care,
+              Fitness, Gifts & Donations, Home, Electronics, Rideshare & Delivery, P2P Payments, Cash & ATM, Other]
+  Financial: [Fees & Interest, Taxes]
+  Income: [Paycheck, Rental Income, Tax Refund, Interest & Dividends, Refunds & Reimbursements, Other Income]
+  Excluded: [Transfer, Credit Card Payment, Investment Transfer, Loan Payment, Remodel, Unidentified Transfer]
+
+# Personal rules (names of people, addresses...) go in rules.local.yaml next to this file. It is
+# gitignored, uses the same `rules:` format, and its rules are checked before the ones below.
+
+# Rules: `match` is a case-insensitive regex against "<merchant> | <description>".
+# Optional: merchant (clean display name), transfer (true -> excluded from spend),
+#           amount_lt / amount_gt (signed; negative = money out), account_type, tags.
+rules:
+  # --- specific merchants (keep above the generic rules)
+  - {match: 'auto loan|car payment', category: Auto}
+  - {match: 'mtge pay|mortgage pay|mortgage servic', category: Housing, merchant: Mortgage}
+  # --- money moving between your own accounts
+  - {match: 'payment\W+thank you|autopay payment|online payment.*thank|epayment|credit crd|crd epay|card payment|amex.*(ach|pmt)|american express.*(ach|pmt)|applecard', category: Credit Card Payment, transfer: true}
+  - {match: 'schwab|fidelity|vanguard|robinhood|moneylink|brokerage', category: Investment Transfer, transfer: true}
+  - {match: 'online transfer|transfer (to|from)|xfer|internal transfer', category: Transfer, transfer: true}
+  # --- income
+  - {match: 'airbnb payments|homeaway|vrbo', category: Rental Income, amount_gt: 0}
+  - {match: '\birs\b.*tax ref|tax ref.*\birs\b|state tax ref|tax refund', category: Tax Refund, amount_gt: 0}
+  - {match: 'payroll|direct dep|dir dep|salary|adp |gusto|paychex', category: Paycheck, amount_gt: 0}
+  - {match: 'interest paid|interest payment|dividend', category: Interest & Dividends, amount_gt: 0}
+  # --- P2P (often hides rent, splits, etc. — refine with specific rules above this line)
+  - {match: 'venmo', category: P2P Payments, merchant: Venmo}
+  - {match: 'zelle', category: P2P Payments, merchant: Zelle}
+  - {match: 'cash app|square cash', category: P2P Payments, merchant: Cash App}
+  # --- common merchants
+  - {match: 'starbucks', category: Coffee, merchant: Starbucks}
+  - {match: 'espresso|dunkin|peet|blue bottle|philz|dutch bros', category: Coffee}
+  - {match: 'uber eats|doordash|grubhub|postmates|instacart|caviar', category: Rideshare & Delivery}
+  - {match: '\buber\b|\blyft\b', category: Rideshare & Delivery}
+  - {match: 'netflix|spotify|hulu|disney\+|disneyplus|hbo|max\.com|youtube premium|apple\.com/bill|icloud|paramount|peacock|audible|patreon|substack|chatgpt|openai|anthropic|claude\.ai|adobe|dropbox|google ?\*? ?(storage|one)|tidal|nyt|new york times|amazon prime', category: Subscriptions}
+  - {match: 'whole foods|trader joe|safeway|kroger|costco|wegmans|aldi|sprouts|h-?e-?b\b|publix|qfc|fred meyer|grocery|\bmarket\b', category: Groceries}
+  - {match: 'levy@', category: Entertainment}            # stadium/arena concessions
+  - {match: '\bshell\b|chevron|exxon|\bmobil\b|\b76\b|arco|\bbp\b|valero|sunoco|fuel|gas station', category: Transportation}
+  - {match: 'parking|toll|metro|transit|\bmta\b|bart|caltrain|clipper|orca', category: Transportation}
+  - {match: 'airline|delta air|united air|american air|alaska air|southwest|jetblue|airbnb|vrbo|hotel|marriott|hilton|hyatt|expedia|booking\.com', category: Travel}
+  - {match: 'amazon|amzn|target|walmart|best buy|ikea|etsy|ebay', category: Shopping}
+  - {match: 'gym|fitness|equinox|peloton|classpass|orangetheory|climbing', category: Fitness}
+  - {match: 'cvs|walgreens|pharmacy|medical|dental|clinic|hospital|kaiser|optometr', category: Health}
+  - {match: 'geico|state farm|progressive|allstate|insurance|lemonade', category: Insurance}
+  - {match: 'comcast|xfinity|verizon|at&t|t-mobile|pg&e|electric|\bwater\b|utility|internet|spectrum|sewer|power|energy', category: Utilities}
+  - {match: '\brent\b|property mgmt|apartments|mortgage|\bhoa\b', category: Housing}
+  - {match: '\batm\b|cash withdrawal', category: Cash & ATM}
+  - {match: 'interest charge|late fee|annual fee|foreign transaction|overdraft|service fee|monthly fee|finance charge', category: Fees & Interest}
+  - {match: '\birs\b|franchise tax|dept of revenue|tax payment', category: Taxes}
+  - {match: 'restaurant|cafe|bistro|grill|kitchen|taco|pizza|tomato pie|sushi|\bpho\b|ramen|burger|deli\b|bakery|chipotle|mcdonald|sweetgreen', category: Dining}
+  - {match: 'bar |brewing|brewery|wine|liquor|taproom', category: Bars & Alcohol}
+
+# Scopes: separate "books". A transaction belongs to a scope if its account name matches
+# `accounts`, its merchant/description matches `match`, or its category is in `categories`.
+# Scoped transactions still count in household cash flow, but are kept out of personal
+# category/lifestyle views and get their own views (v_rental_monthly, v_rental_ledger).
+# Scopes are personal (which cards are business cards, whose mortgage is the rental's), so define
+# them in rules.local.yaml, where they replace any scope of the same name here. Example:
+#   scopes:
+#     rental:
+#       accounts: 'business card'                   # every transaction on these accounts is the rental's
+#       match: '\bmortgage\b|turno|housekeeping'   # mortgage only if the house with it is the rental
+#       categories: [Rental Income]
+scopes: {}
+
+# Provider category -> our category (longest-prefix match). Used when no rule matches.
+provider_map:
+  teller:
+    accommodation: Travel
+    bar: Bars & Alcohol
+    charity: Gifts & Donations
+    clothing: Shopping
+    dining: Dining
+    education: Education
+    electronics: Electronics
+    entertainment: Entertainment
+    fuel: Transportation
+    groceries: Groceries
+    health: Health
+    home: Home
+    income: Other Income
+    insurance: Insurance
+    investment: Investment Transfer
+    loan: Loan Payment
+    phone: Utilities
+    shopping: Shopping
+    software: Subscriptions
+    sport: Fitness
+    tax: Taxes
+    transport: Transportation
+    transportation: Transportation
+    utilities: Utilities
+  plaid:
+    INCOME_WAGES: Paycheck
+    INCOME_RENTAL: Rental Income
+    INCOME_TAX_REFUND: Tax Refund
+    LOAN_PAYMENTS_MORTGAGE_PAYMENT: Housing
+    LOAN_PAYMENTS_CAR_PAYMENT: Auto
+    INCOME_DIVIDENDS: Interest & Dividends
+    INCOME_INTEREST_EARNED: Interest & Dividends
+    INCOME: Other Income
+    TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS: Investment Transfer
+    TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS: Investment Transfer
+    TRANSFER_IN_CASH_ADVANCES_AND_LOANS: Transfer
+    TRANSFER_IN: Transfer
+    TRANSFER_OUT: Transfer
+    LOAN_PAYMENTS_CREDIT_CARD_PAYMENT: Credit Card Payment
+    LOAN_PAYMENTS: Loan Payment
+    BANK_FEES: Fees & Interest
+    ENTERTAINMENT_TV_AND_MOVIES: Subscriptions
+    ENTERTAINMENT: Entertainment
+    FOOD_AND_DRINK_COFFEE: Coffee
+    FOOD_AND_DRINK_GROCERIES: Groceries
+    FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR: Bars & Alcohol
+    FOOD_AND_DRINK: Dining
+    GENERAL_MERCHANDISE_ELECTRONICS: Electronics
+    GENERAL_MERCHANDISE: Shopping
+    HOME_IMPROVEMENT: Home
+    MEDICAL: Health
+    PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS: Fitness
+    PERSONAL_CARE: Personal Care
+    GENERAL_SERVICES_INSURANCE: Insurance
+    GENERAL_SERVICES_EDUCATION: Education
+    GENERAL_SERVICES_CHILDCARE: Childcare
+    GENERAL_SERVICES_AUTOMOTIVE: Auto
+    GENERAL_SERVICES: Other
+    GOVERNMENT_AND_NON_PROFIT_DONATIONS: Gifts & Donations
+    GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT: Taxes
+    GOVERNMENT_AND_NON_PROFIT: Other
+    TRANSPORTATION_TAXIS_AND_RIDE_SHARES: Rideshare & Delivery
+    TRANSPORTATION: Transportation
+    TRAVEL: Travel
+    RENT_AND_UTILITIES_RENT: Housing
+    RENT_AND_UTILITIES: Utilities
